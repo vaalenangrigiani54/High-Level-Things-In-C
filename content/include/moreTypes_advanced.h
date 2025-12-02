@@ -19,6 +19,7 @@ typedef enum __types_enum__ {
     TYPE_LIST, // List*
     TYPE_ARRAY, // Array*
     TYPE_TUPLE, // Tuple*
+    TYPE_DICTIONARY, // Dictionary*
     TYPE_SET, // Set*
     TYPE_ARBITRARY // Any unregistered type
 } type_t;

@@ -31,6 +31,12 @@
     #define T_TUPLE Tuple
 #endif
 
+#ifndef T_DICTIONARY
+    // Data type for hash dictionaries.
+    typedef struct __dict__ Dictionary;
+    #define T_DICTIONARY Dictionary
+#endif
+
 #ifndef T_SET
     // Data type for hash sets.
     typedef struct __set__ Set;
@@ -50,6 +56,8 @@ T_ARRAY* clone_array(const T_ARRAY* array);
 
 T_TUPLE* clone_tuple(const T_TUPLE* tuple);
 
+T_DICTIONARY* clone_dict(const T_DICTIONARY* dict);
+
 T_SET* clone_set(const T_SET* set);
 
 
@@ -65,6 +73,8 @@ void delete_array(T_ARRAY* array);
 
 void delete_tuple(T_TUPLE* tuple);
 
+void delete_dict(T_DICTIONARY* dict);
+
 void delete_set(T_SET* set);
 
 
@@ -79,6 +89,8 @@ int32_t compare_list(const T_LIST* list1, const T_LIST* list2);
 int32_t compare_array(const T_ARRAY* array1, const T_ARRAY* array2);
 
 int32_t compare_tuple(const T_TUPLE* tuple1, const T_TUPLE* tuple2);
+
+int32_t compare_dict(const T_DICTIONARY* dict1, const T_DICTIONARY* dict2);
 
 int32_t compare_set(const T_SET* set1, const T_SET* set2);
 

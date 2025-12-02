@@ -32,6 +32,7 @@ funcClone_t type_getCloneFunction(type_t type) {
         case TYPE_LIST: return (funcClone_t) clone_list;
         case TYPE_ARRAY: return (funcClone_t) clone_array;
         case TYPE_TUPLE: return (funcClone_t) clone_tuple;
+        case TYPE_DICTIONARY: return (funcClone_t) clone_dict;
         case TYPE_SET: return (funcClone_t) clone_set;
         default: {
             int32_t idx = (int32_t) type - TYPE_ARBITRARY - 1;
@@ -56,6 +57,7 @@ funcDelete_t type_getDeleteFunction(type_t type) {
         case TYPE_LIST: return (funcDelete_t) delete_list;
         case TYPE_ARRAY: return (funcDelete_t) delete_array;
         case TYPE_TUPLE: return (funcDelete_t) delete_tuple;
+        case TYPE_DICTIONARY: return (funcDelete_t) delete_dict;
         case TYPE_SET: return (funcDelete_t) delete_set;
         default: {
             int32_t idx = (int32_t) type - TYPE_ARBITRARY - 1;
@@ -80,6 +82,7 @@ funcCompare_t type_getCompareFunction(type_t type) {
         case TYPE_LIST: return (funcCompare_t) compare_list;
         case TYPE_ARRAY: return (funcCompare_t) compare_array;
         case TYPE_TUPLE: return (funcCompare_t) compare_tuple;
+        case TYPE_DICTIONARY: return (funcCompare_t) compare_dict;
         case TYPE_SET: return (funcCompare_t) compare_set;
         default: {
             int32_t idx = (int32_t) type - TYPE_ARBITRARY - 1;
