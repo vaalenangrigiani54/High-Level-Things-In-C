@@ -4,9 +4,10 @@ What if you want to use C for almost everything? :)
 
 ## What includes?
 
-- Dynamic data structures:
+- Dynamic data structures (like Python):
   - List (array and double-linked).
   - Tuple.
+  - Dictionary.
   - Set.
 - String as abstract type.
 - More I/O features:

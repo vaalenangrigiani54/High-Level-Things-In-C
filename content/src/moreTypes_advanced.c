@@ -84,6 +84,7 @@ funcCompare_t type_getCompareFunction(type_t type) {
         case TYPE_TUPLE: return (funcCompare_t) compare_tuple;
         case TYPE_DICTIONARY: return (funcCompare_t) compare_dict;
         case TYPE_SET: return (funcCompare_t) compare_set;
+        case TYPE_ARBITRARY: return (funcCompare_t) compare_pointer;
         default: {
             int32_t idx = (int32_t) type - TYPE_ARBITRARY - 1;
             return (idx >= 0 && idx < registeredTypes_size) ? registeredTypes[idx]._compare_ : NULL;
