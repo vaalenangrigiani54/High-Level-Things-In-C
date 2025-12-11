@@ -17,7 +17,9 @@ T_DICTIONARY* new_dict(type_t keyType, type_t valueType, size_t initialCapacity)
 
 // clone_dict(), delete_dict(), and compare_dict() declared in <dataStructures/types.h>
 
-bool dict_enableDeepCopyMode(T_DICTIONARY* dict, bool enabled);
+bool dict_enableKeyDeepCopyMode(T_DICTIONARY* dict, bool enabled);
+
+bool dict_enableValueDeepCopyMode(T_DICTIONARY* dict, bool enabled);
 
 void dict_clear(T_DICTIONARY* dict);
 
@@ -27,12 +29,12 @@ type_t dict_keyType(const T_DICTIONARY* dict);
 
 type_t dict_valueType(const T_DICTIONARY* dict);
 
-bool dict_add(T_DICTIONARY* dict, const __ptr_t key, __ptr_t value, __ptr_t* oldValue);
+bool dict_add(T_DICTIONARY* dict, __ptr_t key, __ptr_t value, __ptr_t* oldValue);
 
 __ptr_t dict_get(const T_DICTIONARY* dict, const __ptr_t key);
 #define dict_get_(dict, type_cast) *(type_cast*) dict_get(dict)
 
-bool dict_remove(T_DICTIONARY* dict, const __ptr_t key, __ptr_t* old);
+bool dict_remove(T_DICTIONARY* dict, __ptr_t key, __ptr_t* removed);
 
 bool dict_contains(const T_DICTIONARY* dict, const __ptr_t key);
 

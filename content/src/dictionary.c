@@ -6,7 +6,8 @@ typedef struct __dictNode__ {
     __ptr_t key;
     __ptr_t value;
     struct __dictNode__* next;
-    bool deepCopied;
+    bool keyDeepCopied;
+    bool valueDeepCopied;
 } dictNode_t;
 
 struct __dict__ {
@@ -17,7 +18,8 @@ struct __dict__ {
     size_t iter_pos_hashTable;
     type_t keyType;
     type_t valueType;
-    bool deepCopyMode;
+    bool keyDeepCopyMode;
+    bool valueDeepCopyMode;
 };
 
 
@@ -26,34 +28,47 @@ struct __dict__ {
 /*===================================================================================================*/
 
 
+static void dictAux_deleteKey(dictNode_t* node, T_FUNC_DELETE delete) {
+    if (delete != NULL && node->keyDeepCopied)
+        delete(node->key);
+}
+
+
 static void dictAux_deleteValue(dictNode_t* node, T_FUNC_DELETE delete) {
-    if (node->value != NULL && delete != NULL && node->deepCopied)
+    if (node->value != NULL && delete != NULL && node->valueDeepCopied)
         delete(node->value);
 }
 
 
-static dictNode_t* dictAux_createNode(const __ptr_t key, __ptr_t value, T_FUNC_CLONE cloneKey, T_FUNC_CLONE cloneValue, T_FUNC_DELETE deleteKey, bool deepCopyMode) {
+static dictNode_t* dictAux_createNode(__ptr_t key, __ptr_t value, T_FUNC_CLONE cloneKey, T_FUNC_CLONE cloneValue, T_FUNC_DELETE deleteKey, bool keyDeepCopyMode, bool valueDeepCopyMode) {
     dictNode_t* node = malloc(sizeof(dictNode_t));
     if (node == NULL) return NULL;
 
-    node->key = cloneKey(key);
-    if (node->key == NULL) {
-        free(node);
-        return NULL;
-    }
-
-    if (value != NULL && cloneValue != NULL && deepCopyMode) {
-        node->value = cloneValue(value);
-        if (node->value == NULL) {
-            deleteKey(node->key);
+    if (cloneKey != NULL && keyDeepCopyMode) {
+        node->key = clonekey(key);
+        if (node->key == NULL) {
             free(node);
             return NULL;
         }
 
-        node->deepCopied = true;
+        node->keyDeepCopied = true;
+    } else {
+        node->key = key;
+        node->keyDeepCopied = false;
+    }
+
+    if (value != NULL && cloneValue != NULL && valueDeepCopyMode) {
+        node->value = cloneValue(value);
+        if (node->value == NULL) {
+            dictAux_deleteKey(node, deleteKey);
+            free(node);
+            return NULL;
+        }
+
+        node->valueDeepCopied = true;
     } else {
         node->value = value;
-        node->deepCopied = false;
+        node->valueDeepCopied = false;
     }
     
     node->next = NULL;
@@ -112,8 +127,7 @@ static bool dictAux_rehash(T_DICTIONARY* dict, size_t newCapacity) {
 
 T_DICTIONARY* new_dict(type_t keyType, type_t valueType, size_t initialCapacity) {
     if (
-        type_getCloneFunction(keyType) == NULL ||
-        type_getDeleteFunction(keyType) == NULL ||
+        (type_getCloneFunction(keyType) != NULL && type_getDeleteFunction(keyType) == NULL) ||
         type_getCompareFunction(keyType) == NULL ||
         type_getHashFunction(keyType) == NULL
     ) return NULL;
@@ -132,6 +146,7 @@ T_DICTIONARY* new_dict(type_t keyType, type_t valueType, size_t initialCapacity)
     dict->capacity = initialCapacity;
     dict->keyType = keyType;
     dict->valueType = valueType;
+    dict->keyDeepCopyMode = true;
     return dict;
 }
 
@@ -151,7 +166,7 @@ T_DICTIONARY* clone_dict(const T_DICTIONARY* dict) {
         dictNode_t** nodePtr = cloned->hashTable + i;
 
         while (node != NULL) {
-            *nodePtr = dictAux_createNode(node->key, node->value, cloneKey, cloneValue, deleteKey, dict->deepCopyMode);
+            *nodePtr = dictAux_createNode(node->key, node->value, cloneKey, cloneValue, deleteKey, dict->keyDeepCopyMode, dict->valueDeepCopyMode);
             if (*nodePtr == NULL) {
                 delete_dict(cloned);
                 return NULL;
@@ -210,10 +225,18 @@ int32_t compare_dict(const T_DICTIONARY* dict1, const T_DICTIONARY* dict2) {
 }
 
 
-bool dict_enableDeepCopyMode(T_DICTIONARY* dict, bool enabled) {
+bool dict_enableKeyDeepCopyMode(T_DICTIONARY* dict, bool enabled) {
     if (dict == NULL) return false;
 
-    dict->deepCopyMode = enabled;
+    dict->keyDeepCopyMode = enabled;
+    return true;
+}
+
+
+bool dict_enableValueDeepCopyMode(T_DICTIONARY* dict, bool enabled) {
+    if (dict == NULL) return false;
+
+    dict->valueDeepCopyMode = enabled;
     return true;
 }
 
@@ -231,8 +254,8 @@ void dict_clear(T_DICTIONARY* dict) {
             dictNode_t* nodeAux = node;
             node = node->next;
             
+            dictAux_deleteKey(nodeAux, deleteKey);
             dictAux_deleteValue(nodeAux, deleteValue);
-            deleteKey(nodeAux->key);
             free(nodeAux);
         }
     }
@@ -256,7 +279,7 @@ type_t dict_valueType(const T_DICTIONARY* dict) {
 }
 
 
-bool dict_add(T_DICTIONARY* dict, const __ptr_t key, __ptr_t value, __ptr_t* oldValue) {
+bool dict_add(T_DICTIONARY* dict, __ptr_t key, __ptr_t value, __ptr_t* oldValue) {
     if (dict == NULL || key == NULL) return false;
     
     T_FUNC_COMPARE cmp = type_getCompareFunction(dict->keyType);
@@ -283,9 +306,10 @@ bool dict_add(T_DICTIONARY* dict, const __ptr_t key, __ptr_t value, __ptr_t* old
     T_FUNC_CLONE cloneValue = type_getCloneFunction(dict->valueType);
     T_FUNC_DELETE deleteKey = type_getDeleteFunction(dict->keyType);
 
-    *nodePtr = dictAux_createNode(key, value, cloneKey, cloneValue, deleteKey, dict->deepCopyMode);
+    *nodePtr = dictAux_createNode(key, value, cloneKey, cloneValue, deleteKey, dict->keyDeepCopyMode, dict->valueDeepCopyMode);
     if (*nodePtr == NULL) return false;
 
+    if (oldValue != NULL) *oldValue = NULL;
     dict->size++;
     return true;
 }
@@ -302,7 +326,7 @@ __ptr_t dict_get(const T_DICTIONARY* dict, const __ptr_t key) {
 }
 
 
-bool dict_remove(T_DICTIONARY* dict, const __ptr_t key, __ptr_t* old) {
+bool dict_remove(T_DICTIONARY* dict, __ptr_t key, __ptr_t* removed) {
     if (dict == NULL || key == NULL) return false;
 
     T_FUNC_COMPARE cmp = type_getCompareFunction(dict->keyType);
@@ -318,12 +342,12 @@ bool dict_remove(T_DICTIONARY* dict, const __ptr_t key, __ptr_t* old) {
     else
         prev->next = node->next;
     
-    if (old == NULL)
+    if (removed == NULL)
         dictAux_deleteValue(node, type_getDeleteFunction(dict->valueType));
     else
-        *old = node->value;
+        *removed = node->value;
     
-    type_getDeleteFunction(dict->keyType)(node->key);
+    dictAux_deleteKey(node, type_getDeleteFunction(dict->keyType));
     free(node);
     dict->size--;
     return true;
