@@ -26,7 +26,7 @@ T_TUPLE* tupleAux_alloc(size_t size, type_t type, bool deepCopiedElements) {
     T_TUPLE* tuple = malloc(sizeof(T_TUPLE));
     if (tuple == NULL) return NULL;
 
-    tuple->content = malloc(size * sizeof(__ptr_t));
+    tuple->content = calloc(size, sizeof(__ptr_t));
     if (tuple->content == NULL) {
         free(tuple);
         return NULL;
@@ -130,15 +130,14 @@ T_TUPLE* clone_tuple(const T_TUPLE* tuple) {
     T_TUPLE* cloned = tupleAux_alloc(tuple->size, tuple->type, tuple->deepCopiedElements);
     if (cloned == NULL) return NULL;
 
-    cloned->deepCopiedElements = tuple->deepCopiedElements;
+    cloned->deepCopyMode = tuple->deepCopyMode;
     T_FUNC_CLONE clone = type_getCloneFunction(tuple->type);
 
-    if (clone != NULL && tuple->deepCopyMode) {
-        for (size_t i = 0; i < tuple->size; i++) {
-            if (!tupleAux_setElementAtPos(cloned, tuple->content[i], i, clone)) {
-                delete_tuple(tuple);
-                return NULL;
-            }
+    // Elements are only cloned if the original tuple owns them (see tupleAux_setElementAtPos)
+    for (size_t i = 0; i < tuple->size; i++) {
+        if (!tupleAux_setElementAtPos(cloned, tuple->content[i], i, clone)) {
+            delete_tuple(cloned);
+            return NULL;
         }
     }
 
@@ -158,6 +157,7 @@ void delete_tuple(T_TUPLE* tuple) {
             delete(element);
     }
 
+    free(tuple->content);
     free(tuple);
 }
 
@@ -220,7 +220,7 @@ bool tuple_enableDeepCopyMode(T_TUPLE* tuple, bool enabled) {
 
 
 bool tuple_deepCopyMode(const T_TUPLE* tuple) {
-    return (tuple == NULL) ? NULL : tuple->deepCopyMode;
+    return (tuple == NULL) ? false : tuple->deepCopyMode;
 }
 
 
