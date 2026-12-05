@@ -14,7 +14,6 @@ typedef struct __listNode__ {
 struct __listIter__ {
     listNode_t* node;
     size_t pos;
-    size_t* list_size;
 };
 
 struct __list__ {
@@ -43,6 +42,8 @@ static listNode_t* listAux_createNode(T_LIST* list, __ptr_t element) {
             free(node);
             return NULL;
         }
+
+        node->deepCopied = true;
     } else
         node->element = element;
 
@@ -94,7 +95,7 @@ static listNode_t* listAux_getNodeAtPos(const T_LIST* list, size_t pos) {
 
 
 static void listAux_removeNode(T_LIST* list, listNode_t* node) {
-    if (node == NULL) return NULL;
+    if (node == NULL) return;
 
     listNode_t* prevNode = node->prev;
     listNode_t* nextNode = node->next;
@@ -197,7 +198,6 @@ T_LIST* new_list(type_t type) {
     T_LIST* list = calloc(1, sizeof(T_LIST));
     if (list == NULL) return NULL;
 
-    list->iter.list_size = &list->size;
     list->type = type;
     return list;
 }
@@ -356,13 +356,12 @@ type_t list_type(const T_LIST* list) {
 
 bool list_add(T_LIST* list, __ptr_t element, size_t pos) {
     if (list == NULL || pos > list->size) return false;
-    if (pos == 0) return list_addFirst(list, element);
-    if (pos == list->size) return list_addLast(list, element);
 
     listNode_t* node = listAux_createNode(list, element);
     if (node == NULL) return false;
 
-    listNode_t* nextNode = listAux_getNodeAtPos(list, pos);
+    // Adding at the end: there is no node at 'pos'
+    listNode_t* nextNode = (pos == list->size) ? NULL : listAux_getNodeAtPos(list, pos);
     listNode_t* prevNode = (nextNode == NULL) ? list->last : nextNode->prev;
     
     listAux_addNodeBetween(list, node, prevNode, nextNode);
@@ -377,7 +376,7 @@ bool list_addFirst(T_LIST* list, __ptr_t element) {
 
 
 bool list_addLast(T_LIST* list, __ptr_t element) {
-    return list_add(list, element, list->size);
+    return list_add(list, element, list_size(list));
 }
 
 
@@ -395,7 +394,7 @@ __ptr_t list_getFirst(const T_LIST* list) {
 
 
 __ptr_t list_getLast(const T_LIST* list) {
-    return list_get(list, list->size - 1);
+    return list_get(list, list_size(list) - 1);
 }
 
 
@@ -549,23 +548,26 @@ T_LIST* list_shuffle(T_LIST* list, bool cloneList) {
 }
 
 
-listIterator_t listIter_begin(T_LIST* associated) {
+// The iterator is internal state, not content: that's why a const list can be iterated
+listIterator_t listIter_begin(const T_LIST* associated) {
     if (associated == NULL) return NULL;
 
-    associated->iter.node = associated->first;
-    associated->iter.pos = 0;
+    T_LIST* list = (T_LIST*) associated;
+    list->iter.node = list->first;
+    list->iter.pos = 0;
 
-    return &associated->iter;
+    return &list->iter;
 }
 
 
-listIterator_t listIter_end(T_LIST* associated) {
+listIterator_t listIter_end(const T_LIST* associated) {
     if (associated == NULL) return NULL;
 
-    associated->iter.node = associated->last;
-    associated->iter.pos = associated->size - 1;
-    
-    return &associated->iter;
+    T_LIST* list = (T_LIST*) associated;
+    list->iter.node = list->last;
+    list->iter.pos = list->size - 1;
+
+    return &list->iter;
 }
 
 
@@ -590,7 +592,7 @@ bool listIter_back(listIterator_t iter) {
 
 
 bool listIter_hasNext(const listIterator_t iter) {
-    return (iter != NULL && iter->node != NULL && iter->pos >= iter->list_size);
+    return (iter != NULL && iter->node != NULL);
 }
 
 

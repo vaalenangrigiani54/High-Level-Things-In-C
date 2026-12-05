@@ -89,9 +89,9 @@ T_LIST* list_shuffle(T_LIST* list, bool cloneList);
 /*---------------------------------------- ITERATOR FUNCTIONS ----------------------------------------*/
 /*====================================================================================================*/
 
-listIterator_t listIter_begin(T_LIST* associated);
+listIterator_t listIter_begin(const T_LIST* associated);
 
-listIterator_t listIter_end(T_LIST* associated);
+listIterator_t listIter_end(const T_LIST* associated);
 
 bool listIter_next(listIterator_t iter);
 
