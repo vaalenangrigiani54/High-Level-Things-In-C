@@ -1,23 +1,19 @@
 #include <dataStructures/dictionary.h>
+#include <dataStructures/hashTable.h>
 #include <comparators.h>
-#define MAX_LOAD_FACTOR 0.8
 
-typedef struct __dictNode__ {
+typedef struct __dictAssociation__ {
     __ptr_t key;
     __ptr_t value;
-    struct __dictNode__* next;
-    bool keyDeepCopied;
-    bool valueDeepCopied;
-} dictNode_t;
-
-struct __dict__ {
-    dictNode_t** hashTable;
-    size_t size;
-    size_t capacity;
-    dictNode_t* iter_node;
-    size_t iter_pos_hashTable;
     type_t keyType;
     type_t valueType;
+    bool keyDeepCopied;
+    bool valueDeepCopied;
+} dictAssociation_t;
+
+struct __dict__ {
+    T_HASH_TABLE* content;
+    type_t keyType;
     bool keyDeepCopyMode;
     bool valueDeepCopyMode;
 };
@@ -28,94 +24,99 @@ struct __dict__ {
 /*===================================================================================================*/
 
 
-static void dictAux_deleteKey(dictNode_t* node, T_FUNC_DELETE delete) {
-    if (delete != NULL && node->keyDeepCopied)
-        delete(node->key);
-}
+// The element is only cloned if the type can be cloned and deleted. Otherwise, it is stored as it is.
+static bool dictAux_cloneIfNeeded(__ptr_t* element, type_t type, bool deepCopyMode, bool* deepCopied) {
+    *deepCopied = false;
 
+    T_FUNC_CLONE clone = type_getCloneFunction(type);
+    if (!deepCopyMode || *element == NULL || clone == NULL || type_getDeleteFunction(type) == NULL)
+        return true;
 
-static void dictAux_deleteValue(dictNode_t* node, T_FUNC_DELETE delete) {
-    if (node->value != NULL && delete != NULL && node->valueDeepCopied)
-        delete(node->value);
-}
+    __ptr_t copy = clone(*element);
+    if (copy == NULL) return false;
 
-
-static dictNode_t* dictAux_createNode(__ptr_t key, __ptr_t value, T_FUNC_CLONE cloneKey, T_FUNC_CLONE cloneValue, T_FUNC_DELETE deleteKey, bool keyDeepCopyMode, bool valueDeepCopyMode) {
-    dictNode_t* node = malloc(sizeof(dictNode_t));
-    if (node == NULL) return NULL;
-
-    if (cloneKey != NULL && keyDeepCopyMode) {
-        node->key = clonekey(key);
-        if (node->key == NULL) {
-            free(node);
-            return NULL;
-        }
-
-        node->keyDeepCopied = true;
-    } else {
-        node->key = key;
-        node->keyDeepCopied = false;
-    }
-
-    if (value != NULL && cloneValue != NULL && valueDeepCopyMode) {
-        node->value = cloneValue(value);
-        if (node->value == NULL) {
-            dictAux_deleteKey(node, deleteKey);
-            free(node);
-            return NULL;
-        }
-
-        node->valueDeepCopied = true;
-    } else {
-        node->value = value;
-        node->valueDeepCopied = false;
-    }
-    
-    node->next = NULL;
-    return node;
-}
-
-
-static dictNode_t** dictAux_getNodePtrInTable(dictNode_t** hashTable, size_t capacity, const __ptr_t key, T_FUNC_COMPARE cmp, T_FUNC_HASH hash, dictNode_t** prev, size_t* pos_hashTable) {
-    size_t pos = hash(key) % capacity;
-    dictNode_t** nodePtr = hashTable + pos;
-
-    if (prev != NULL) *prev = NULL;
-    if (pos_hashTable != NULL) *pos_hashTable = pos;
-
-    while (*nodePtr != NULL && cmp((*nodePtr)->key, key) != 0) {
-        if (prev != NULL) *prev = nodePtr;
-        nodePtr = &(*nodePtr)->next;
-    }
-
-    return nodePtr;
-}
-
-
-static bool dictAux_rehash(T_DICTIONARY* dict, size_t newCapacity) {
-    dictNode_t** newTable = calloc(newCapacity, sizeof(dictNode_t*));
-    if (newTable == NULL) return false;
-
-    T_FUNC_HASH hash = type_getHashFunction(dict->keyType);
-
-    for (size_t i = 0; i < dict->capacity; i++) {
-        dictNode_t* node = dict->hashTable[i];
-
-        while (node != NULL) {
-            dict->hashTable[i] = dict->hashTable[i]->next;
-            node->next = NULL;
-
-            dictNode_t** nodePtr = dictAux_getNodePtrInTable(newTable, newCapacity, node->key, compare_pointer, hash, NULL, NULL);
-            *nodePtr = node;
-            
-            node = dict->hashTable[i];
-        }
-    }
-
-    free(dict->hashTable);
-    dict->hashTable = newTable;
-    dict->capacity = newCapacity;
+    *element = copy;
+    *deepCopied = true;
     return true;
+}
+
+
+static void dictAux_deleteIfOwned(__ptr_t element, type_t type, bool deepCopied) {
+    if (element != NULL && deepCopied)
+        type_getDeleteFunction(type)(element);
+}
+
+
+static int32_t dictAux_compareValues(const __ptr_t value1, const __ptr_t value2, type_t valueType) {
+    T_FUNC_COMPARE cmp = type_getCompareFunction(valueType);
+
+    if (cmp == NULL || value1 == NULL || value2 == NULL)
+        return compare_pointer(value1, value2);
+
+    return cmp(value1, value2);
+}
+
+
+
+/*===================================================================================================*/
+/*-------------------------------------- ASSOCIATION FUNCTIONS --------------------------------------*/
+/*===================================================================================================*/
+
+
+static void delete_dictAssociation(dictAssociation_t* assoc) {
+    dictAux_deleteIfOwned(assoc->key, assoc->keyType, assoc->keyDeepCopied);
+    dictAux_deleteIfOwned(assoc->value, assoc->valueType, assoc->valueDeepCopied);
+    free(assoc);
+}
+
+
+static dictAssociation_t* create_dictAssociation(const T_DICTIONARY* dict, __ptr_t key, __ptr_t value, type_t valueType) {
+    dictAssociation_t* assoc = calloc(1, sizeof(dictAssociation_t));
+    if (assoc == NULL) return NULL;
+
+    assoc->key = key;
+    assoc->keyType = dict->keyType;
+    if (!dictAux_cloneIfNeeded(&assoc->key, assoc->keyType, dict->keyDeepCopyMode, &assoc->keyDeepCopied)) {
+        free(assoc);
+        return NULL;
+    }
+
+    assoc->value = value;
+    assoc->valueType = valueType;
+    if (!dictAux_cloneIfNeeded(&assoc->value, assoc->valueType, dict->valueDeepCopyMode, &assoc->valueDeepCopied)) {
+        assoc->value = NULL;
+        delete_dictAssociation(assoc);
+        return NULL;
+    }
+
+    return assoc;
+}
+
+
+// Associations are compared and hashed only by their keys
+static int32_t compare_dictAssociation(const __ptr_t assoc1, const __ptr_t assoc2) {
+    const dictAssociation_t* a1 = assoc1;
+    const dictAssociation_t* a2 = assoc2;
+    return type_getCompareFunction(a1->keyType)(a1->key, a2->key);
+}
+
+
+static uint64_t hash_dictAssociation(const __ptr_t assoc) {
+    const dictAssociation_t* a = assoc;
+    return type_getHashFunction(a->keyType)(a->key);
+}
+
+
+static dictAssociation_t* dictAux_findAssociation(const T_DICTIONARY* dict, const __ptr_t key) {
+    if (dict == NULL || key == NULL) return NULL;
+
+    dictAssociation_t probe = { .key = (__ptr_t) key, .keyType = dict->keyType };
+    return hashTable_get(dict->content, &probe);
+}
+
+
+static const dictAssociation_t* dictAux_iterAssociation(const dictIter_t iter) {
+    return hashIter_get((hashIter_t) iter);
 }
 
 
@@ -125,27 +126,20 @@ static bool dictAux_rehash(T_DICTIONARY* dict, size_t newCapacity) {
 /*====================================================================================================*/
 
 
-T_DICTIONARY* new_dict(type_t keyType, type_t valueType, size_t initialCapacity) {
-    if (
-        (type_getCloneFunction(keyType) != NULL && type_getDeleteFunction(keyType) == NULL) ||
-        type_getCompareFunction(keyType) == NULL ||
-        type_getHashFunction(keyType) == NULL
-    ) return NULL;
-
-    if (initialCapacity < 4) initialCapacity = 4;
+T_DICTIONARY* new_dict(type_t keyType, size_t initialCapacity) {
+    if (type_getCompareFunction(keyType) == NULL || type_getHashFunction(keyType) == NULL)
+        return NULL;
 
     T_DICTIONARY* dict = calloc(1, sizeof(T_DICTIONARY));
     if (dict == NULL) return NULL;
 
-    dict->hashTable = calloc(initialCapacity, sizeof(dictNode_t*));
-    if (dict->hashTable == NULL) {
+    dict->content = new_hashTable(initialCapacity, NULL, compare_dictAssociation, hash_dictAssociation);
+    if (dict->content == NULL) {
         free(dict);
         return NULL;
     }
 
-    dict->capacity = initialCapacity;
     dict->keyType = keyType;
-    dict->valueType = valueType;
     dict->keyDeepCopyMode = true;
     return dict;
 }
@@ -154,29 +148,22 @@ T_DICTIONARY* new_dict(type_t keyType, type_t valueType, size_t initialCapacity)
 T_DICTIONARY* clone_dict(const T_DICTIONARY* dict) {
     if (dict == NULL) return NULL;
 
-    T_DICTIONARY* cloned = new_dict(dict->keyType, dict->valueType, dict->capacity);
+    T_DICTIONARY* cloned = new_dict(dict->keyType, dict_size(dict));
     if (cloned == NULL) return NULL;
 
-    T_FUNC_CLONE cloneKey = type_getCloneFunction(dict->keyType);
-    T_FUNC_CLONE cloneValue = type_getCloneFunction(dict->valueType);
-    T_FUNC_DELETE deleteKey = type_getDeleteFunction(dict->keyType);
+    cloned->keyDeepCopyMode = dict->keyDeepCopyMode;
+    cloned->valueDeepCopyMode = dict->valueDeepCopyMode;
 
-    for (size_t i = 0; i < dict->capacity; i++) {
-        dictNode_t* node = dict->hashTable[i];
-        dictNode_t** nodePtr = cloned->hashTable + i;
+    for (hashIter_t i = hashIter_begin(dict->content); hashIter_hasNext(i); hashIter_next(i)) {
+        const dictAssociation_t* assoc = hashIter_get(i);
 
-        while (node != NULL) {
-            *nodePtr = dictAux_createNode(node->key, node->value, cloneKey, cloneValue, deleteKey, dict->keyDeepCopyMode, dict->valueDeepCopyMode);
-            if (*nodePtr == NULL) {
-                delete_dict(cloned);
-                return NULL;
-            }
-
-            nodePtr = &(*nodePtr)->next;
-            node = node->next;
+        if (!dict_add(cloned, assoc->key, assoc->value, assoc->valueType, NULL)) {
+            hashIter_stop(i);
+            delete_dict(cloned);
+            return NULL;
         }
     }
-    
+
     return cloned;
 }
 
@@ -185,7 +172,7 @@ void delete_dict(T_DICTIONARY* dict) {
     if (dict == NULL) return;
 
     dict_clear(dict);
-    free(dict->hashTable);
+    delete_hashTable(dict->content);
     free(dict);
 }
 
@@ -194,34 +181,27 @@ int32_t compare_dict(const T_DICTIONARY* dict1, const T_DICTIONARY* dict2) {
     if (dict1 == NULL || dict2 == NULL)
         return compare_pointer(dict1, dict2);
 
-    int32_t diff = (int32_t) (dict1->keyType - dict2->keyType);
+    int32_t diff = (int32_t) dict1->keyType - (int32_t) dict2->keyType;
     if (diff != 0) return diff;
 
-    diff = (int32_t) (dict1->valueType - dict2->valueType);
-    if (diff != 0) return diff;
+    if (dict_size(dict1) != dict_size(dict2))
+        return (dict_size(dict1) > dict_size(dict2)) ? 1 : -1;
 
-    diff = (int32_t) (dict1->size - dict2->size);
-    if (diff != 0) return diff;
+    for (hashIter_t i = hashIter_begin(dict1->content); hashIter_hasNext(i) && diff == 0; hashIter_next(i)) {
+        const dictAssociation_t* assoc1 = hashIter_get(i);
+        const dictAssociation_t* assoc2 = dictAux_findAssociation(dict2, assoc1->key);
 
-    T_FUNC_COMPARE cmpKey = type_getCompareFunction(dict1->keyType);
-    T_FUNC_COMPARE cmpValue = type_getCompareFunction(dict1->valueType);
-    T_FUNC_HASH hash = type_getHashFunction(dict1->keyType);
+        if (assoc2 == NULL)
+            diff = 1;
+        else if (assoc1->valueType != assoc2->valueType)
+            diff = (int32_t) assoc1->valueType - (int32_t) assoc2->valueType;
+        else
+            diff = dictAux_compareValues(assoc1->value, assoc2->value, assoc1->valueType);
 
-    for (size_t i = 0; i < dict1->capacity; i++) {
-        dictNode_t* node1 = dict1->hashTable[i];
-
-        while (node1 != NULL) {
-            dictNode_t* node2 = *dictAux_getNodePtrInTable(dict1->hashTable, dict1->capacity, node1->key, cmpKey, hash, NULL, NULL);
-            if (node2 == NULL) return 1;
-
-            diff = cmpValue(node1->value, node2->value);
-            if (diff != 0) return diff;
-
-            node1 = node1->next;
-        }
+        if (diff != 0) hashIter_stop(i);
     }
 
-    return 0;
+    return diff;
 }
 
 
@@ -244,28 +224,16 @@ bool dict_enableValueDeepCopyMode(T_DICTIONARY* dict, bool enabled) {
 void dict_clear(T_DICTIONARY* dict) {
     if (dict == NULL) return;
 
-    T_FUNC_DELETE deleteKey = type_getDeleteFunction(dict->keyType);
-    T_FUNC_DELETE deleteValue = type_getDeleteFunction(dict->valueType);
+    // The table doesn't own the associations, so they are deleted here
+    for (hashIter_t i = hashIter_begin(dict->content); hashIter_hasNext(i); hashIter_next(i))
+        delete_dictAssociation(hashIter_get(i));
 
-    for (size_t i = 0; i < dict->capacity; i++) {
-        dictNode_t* node = dict->hashTable[i];
-
-        while (node != NULL) {
-            dictNode_t* nodeAux = node;
-            node = node->next;
-            
-            dictAux_deleteKey(nodeAux, deleteKey);
-            dictAux_deleteValue(nodeAux, deleteValue);
-            free(nodeAux);
-        }
-    }
-
-    dict->size = 0;
+    hashTable_clear(dict->content);
 }
 
 
 size_t dict_size(const T_DICTIONARY* dict) {
-    return (dict == NULL) ? 0 : dict->size;
+    return (dict == NULL) ? 0 : hashTable_size(dict->content);
 }
 
 
@@ -274,143 +242,109 @@ type_t dict_keyType(const T_DICTIONARY* dict) {
 }
 
 
-type_t dict_valueType(const T_DICTIONARY* dict) {
-    return (dict == NULL) ? TYPE_ARBITRARY : dict->valueType;
+type_t dict_valueType(const T_DICTIONARY* dict, const __ptr_t key) {
+    const dictAssociation_t* assoc = dictAux_findAssociation(dict, key);
+    return (assoc == NULL) ? TYPE_ARBITRARY : assoc->valueType;
 }
 
 
-bool dict_add(T_DICTIONARY* dict, __ptr_t key, __ptr_t value, __ptr_t* oldValue) {
+bool dict_add(T_DICTIONARY* dict, __ptr_t key, __ptr_t value, type_t valueType, __ptr_t* oldValue) {
     if (dict == NULL || key == NULL) return false;
-    
-    T_FUNC_COMPARE cmp = type_getCompareFunction(dict->keyType);
-    T_FUNC_HASH hash = type_getHashFunction(dict->keyType);
 
-    dictNode_t** nodePtr = dictAux_getNodePtrInTable(dict->hashTable, dict->capacity, key, cmp, hash, NULL, NULL);
-    T_FUNC_DELETE deleteValue = type_getDeleteFunction(dict->valueType);
+    dictAssociation_t* assoc = dictAux_findAssociation(dict, key);
 
-    if (*nodePtr != NULL) {
-        if (oldValue == NULL)
-            dictAux_deleteValue(*nodePtr, deleteValue);
-        else
-            *oldValue = (*nodePtr)->value;
-        
+    if (assoc == NULL) {
+        assoc = create_dictAssociation(dict, key, value, valueType);
+        if (assoc == NULL) return false;
+
+        if (!hashTable_add(dict->content, assoc)) {
+            delete_dictAssociation(assoc);
+            return false;
+        }
+
+        if (oldValue != NULL) *oldValue = NULL;
         return true;
     }
 
-    if ((double) dict->size + 1 / (double) dict->capacity > MAX_LOAD_FACTOR) {
-        if (!dictAux_rehash(dict, dict->capacity * 1.62))
-            return false;
-    }
+    // Existing key: its value is replaced
+    bool deepCopied;
+    if (!dictAux_cloneIfNeeded(&value, valueType, dict->valueDeepCopyMode, &deepCopied))
+        return false;
 
-    T_FUNC_CLONE cloneKey = type_getCloneFunction(dict->keyType);
-    T_FUNC_CLONE cloneValue = type_getCloneFunction(dict->valueType);
-    T_FUNC_DELETE deleteKey = type_getDeleteFunction(dict->keyType);
+    if (oldValue != NULL)
+        *oldValue = assoc->value;
+    else
+        dictAux_deleteIfOwned(assoc->value, assoc->valueType, assoc->valueDeepCopied);
 
-    *nodePtr = dictAux_createNode(key, value, cloneKey, cloneValue, deleteKey, dict->keyDeepCopyMode, dict->valueDeepCopyMode);
-    if (*nodePtr == NULL) return false;
-
-    if (oldValue != NULL) *oldValue = NULL;
-    dict->size++;
+    assoc->value = value;
+    assoc->valueType = valueType;
+    assoc->valueDeepCopied = deepCopied;
     return true;
 }
 
 
 __ptr_t dict_get(const T_DICTIONARY* dict, const __ptr_t key) {
-    if (dict == NULL || key == NULL) return NULL;
-
-    T_FUNC_COMPARE cmp = type_getCompareFunction(dict->keyType);
-    T_FUNC_HASH hash = type_getHashFunction(dict->keyType);
-
-    dictNode_t* node = *dictAux_getNodePtrInTable(dict->hashTable, dict->capacity, key, cmp, hash, NULL, NULL);
-    return (node == NULL) ? NULL : node->value;
+    const dictAssociation_t* assoc = dictAux_findAssociation(dict, key);
+    return (assoc == NULL) ? NULL : assoc->value;
 }
 
 
-bool dict_remove(T_DICTIONARY* dict, __ptr_t key, __ptr_t* removed) {
+bool dict_remove(T_DICTIONARY* dict, const __ptr_t key, __ptr_t* removed) {
     if (dict == NULL || key == NULL) return false;
 
-    T_FUNC_COMPARE cmp = type_getCompareFunction(dict->keyType);
-    T_FUNC_HASH hash = type_getHashFunction(dict->keyType);
+    dictAssociation_t probe = { .key = (__ptr_t) key, .keyType = dict->keyType };
+    dictAssociation_t* assoc = hashTable_remove(dict->content, &probe, false);
+    if (assoc == NULL) return false;
 
-    size_t pos;
-    dictNode_t* prev;
-    dictNode_t* node = *dictAux_getNodePtrInTable(dict->hashTable, dict->capacity, key, cmp, hash, &prev, &pos);
-    if (node == NULL) return false;
+    // The value's ownership passes to the caller
+    if (removed != NULL) {
+        *removed = assoc->value;
+        assoc->valueDeepCopied = false;
+    }
 
-    if (prev == NULL)
-        dict->hashTable[pos] = node->next;
-    else
-        prev->next = node->next;
-    
-    if (removed == NULL)
-        dictAux_deleteValue(node, type_getDeleteFunction(dict->valueType));
-    else
-        *removed = node->value;
-    
-    dictAux_deleteKey(node, type_getDeleteFunction(dict->keyType));
-    free(node);
-    dict->size--;
+    delete_dictAssociation(assoc);
     return true;
 }
 
 
 bool dict_contains(const T_DICTIONARY* dict, const __ptr_t key) {
-    if (dict == NULL || key == NULL) return NULL;
-
-    T_FUNC_COMPARE cmp = type_getCompareFunction(dict->keyType);
-    T_FUNC_HASH hash = type_getHashFunction(dict->keyType);
-
-    dictNode_t* node = *dictAux_getNodePtrInTable(dict->hashTable, dict->capacity, key, cmp, hash, NULL, NULL);
-    return node != NULL;
+    return dictAux_findAssociation(dict, key) != NULL;
 }
 
 
-dictIterator_t dictIter_begin(T_DICTIONARY* associated) {
-    if (associated == NULL) return NULL;
-
-    size_t pos = 0;
-    associated->iter_node = associated->hashTable[0];
-
-    while (pos < associated->capacity && associated->iter_node == NULL)
-        associated->iter_node = associated->hashTable[++pos];
-    
-    associated->iter_pos_hashTable = pos;
-    return (dictIterator_t) &associated;
+dictIter_t dictIter_begin(const T_DICTIONARY* associated) {
+    return (associated == NULL) ? NULL : (dictIter_t) hashIter_begin(associated->content);
 }
 
 
-bool dictIter_next(dictIterator_t iter) {
-    if (!dictIter_hasNext(iter)) return false;
-
-    T_DICTIONARY* dict = (T_DICTIONARY*) iter;
-    size_t pos = dict->iter_pos_hashTable;
-    dict->iter_node = dict->iter_node->next;
-
-    while (pos < dict->capacity && dict->iter_node == NULL)
-        dict->iter_node = dict->hashTable[++pos];
-
-    dict->iter_pos_hashTable = pos;
-    return true;
+void dictIter_stop(dictIter_t iter) {
+    hashIter_stop((hashIter_t) iter);
 }
 
 
-bool dictIter_hasNext(const dictIterator_t iter) {
-    T_DICTIONARY* dict = (T_DICTIONARY*) iter;
-    return (dict != NULL && dict->iter_node != NULL);
+bool dictIter_next(dictIter_t iter) {
+    return hashIter_next((hashIter_t) iter);
 }
 
 
-const __ptr_t dictIter_getKey(const dictIterator_t iter) {
-    if (!dictIter_hasNext(iter)) return NULL;
-
-    T_DICTIONARY* dict = (T_DICTIONARY*) iter;
-    return dict->iter_node->key;
+bool dictIter_hasNext(const dictIter_t iter) {
+    return hashIter_hasNext((const hashIter_t) iter);
 }
 
 
-__ptr_t dictIter_getValue(const dictIterator_t iter) {
-    if (!dictIter_hasNext(iter)) return NULL;
+const __ptr_t dictIter_getKey(const dictIter_t iter) {
+    const dictAssociation_t* assoc = dictAux_iterAssociation(iter);
+    return (assoc == NULL) ? NULL : assoc->key;
+}
 
-    T_DICTIONARY* dict = (T_DICTIONARY*) iter;
-    return dict->iter_node->value;
+
+__ptr_t dictIter_getValue(const dictIter_t iter) {
+    const dictAssociation_t* assoc = dictAux_iterAssociation(iter);
+    return (assoc == NULL) ? NULL : assoc->value;
+}
+
+
+type_t dictIter_getValueType(const dictIter_t iter) {
+    const dictAssociation_t* assoc = dictAux_iterAssociation(iter);
+    return (assoc == NULL) ? TYPE_ARBITRARY : assoc->valueType;
 }
