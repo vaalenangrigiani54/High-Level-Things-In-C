@@ -386,7 +386,8 @@ bool hashTable_add(T_HASH_TABLE* table, __ptr_t element) {
 bool hashTable_addCopy(T_HASH_TABLE* table, __ptr_t element, T_FUNC_CLONE copyElement) {
     if (table == NULL || element == NULL) return false;
 
-    if (hashTable_contains(table, element)) return true;
+    size_t existingIdx;
+    if (hashTableAux_findElementIndex(table, element, &existingIdx)) return true;
 
     if (!hashTableAux_ensureRoomForOneMore(table)) return false;
 

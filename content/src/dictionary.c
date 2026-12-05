@@ -148,7 +148,7 @@ T_DICTIONARY* new_dict(type_t keyType, size_t initialCapacity) {
 T_DICTIONARY* clone_dict(const T_DICTIONARY* dict) {
     if (dict == NULL) return NULL;
 
-    T_DICTIONARY* cloned = new_dict(dict->keyType, dict_size(dict));
+    T_DICTIONARY* cloned = new_dict(dict->keyType, hashTable_size(dict->content));
     if (cloned == NULL) return NULL;
 
     cloned->keyDeepCopyMode = dict->keyDeepCopyMode;
@@ -184,8 +184,10 @@ int32_t compare_dict(const T_DICTIONARY* dict1, const T_DICTIONARY* dict2) {
     int32_t diff = (int32_t) dict1->keyType - (int32_t) dict2->keyType;
     if (diff != 0) return diff;
 
-    if (dict_size(dict1) != dict_size(dict2))
-        return (dict_size(dict1) > dict_size(dict2)) ? 1 : -1;
+    size_t size1 = hashTable_size(dict1->content);
+    size_t size2 = hashTable_size(dict2->content);
+    if (size1 != size2)
+        return (size1 > size2) ? 1 : -1;
 
     for (hashIter_t i = hashIter_begin(dict1->content); hashIter_hasNext(i) && diff == 0; hashIter_next(i)) {
         const dictAssociation_t* assoc1 = hashIter_get(i);

@@ -17,13 +17,13 @@ struct __set__ {
 
 // Elements to remove are collected first: removing while iterating would break the iterator.
 static T_ARRAY* setAux_collectByMembership(const T_SET* set, const T_SET* anotherSet, bool containedInAnother) {
-    T_ARRAY* collected = new_array(set->type, set_size(set));
+    T_ARRAY* collected = new_array(set->type, hashTable_size(set->hashTable));
     if (collected == NULL) return NULL;
 
     for (setIter_t i = setIter_begin(set); setIter_hasNext(i); setIter_next(i)) {
         __ptr_t element = setIter_get(i);
 
-        if (set_contains(anotherSet, element) == containedInAnother && !array_addLast(collected, element)) {
+        if (hashTable_contains(anotherSet->hashTable, element) == containedInAnother && !array_addLast(collected, element)) {
             setIter_stop(i);
             delete_array(collected);
             return NULL;
