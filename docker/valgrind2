@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs a program under valgrind with the project flags.
+# Usage: valgrind2 ./program [args ...]
+
+# shellcheck disable=SC2086  # Flags must be split into words
+exec valgrind $VFLAGS "$@"

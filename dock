@@ -1,45 +1,88 @@
 #!/bin/bash
+set -euo pipefail
 
 IMAGE_NAME="vaalen782_c_features"
 CONTAINER_NAME="c_features"
-HOME_PATH="./content/user"
-INCLUDE_PATH="./content/include"
-SRC_PATH="./content/src"
+
+# Absolute paths: the script works from any folder
+PROJECT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+WORKSPACE_PATH="${PROJECT_PATH}/user"
+INCLUDE_PATH="${PROJECT_PATH}/include"
+SRC_PATH="${PROJECT_PATH}/src"
 
 
-function build-and-start {
-	docker build -t ${IMAGE_NAME} .
-
-	docker run -it \
-	-v ${HOME_PATH}:/home \
-	-v ${INCLUDE_PATH}:/usr/local/include \
-	-v ${SRC_PATH}:/usr/local/src \
-	--name ${CONTAINER_NAME} ${IMAGE_NAME}
+function container_exists {
+	docker container inspect "${CONTAINER_NAME}" &> /dev/null
 }
 
 
+function build {
+	docker build \
+		--build-arg USER_ID="$(id -u)" \
+		--build-arg GROUP_ID="$(id -g)" \
+		-t "${IMAGE_NAME}" \
+		"${PROJECT_PATH}/docker"
+}
+
+
+# Creates the container the first time, then reuses it
 function start {
-	docker start -ai ${CONTAINER_NAME}
+	if container_exists; then
+		docker start -ai "${CONTAINER_NAME}"
+		return
+	fi
+
+	# Created here (and not by Docker) so it belongs to the user, not to root
+	mkdir -p "${WORKSPACE_PATH}"
+
+	docker run -it \
+		-v "${WORKSPACE_PATH}:/workspace" \
+		-v "${INCLUDE_PATH}:/usr/local/include:ro" \
+		-v "${SRC_PATH}:/usr/local/src:ro" \
+		--name "${CONTAINER_NAME}" \
+		"${IMAGE_NAME}"
 }
 
 
 function remove {
-	docker rm ${CONTAINER_NAME}
+	if container_exists; then
+		docker rm -f "${CONTAINER_NAME}" > /dev/null
+		echo "Container '${CONTAINER_NAME}' removed."
+	fi
+}
+
+
+# Runs the project tests inside a temporary container (same compiler as the workspace)
+function run_tests {
+	docker run --rm \
+		-v "${PROJECT_PATH}:/project" \
+		-w /project \
+		"${IMAGE_NAME}" \
+		make check BUILD_ROOT=build/docker
 }
 
 
 function show_usage {
-	echo "Usage: ./dock {build-and-start|start|remove}"
+	echo "Usage: ./dock <command>"
+	echo
+	echo "  build    Builds the image"
+	echo "  start    Opens the workspace (creates the container the first time)"
+	echo "  rebuild  Removes the container, rebuilds the image and opens the workspace"
+	echo "  remove   Removes the container (the files in user/ are kept)"
+	echo "  test     Runs 'make check' inside a temporary container"
 }
 
 
 if [[ $# != 1 ]]; then
 	show_usage
-else
-	case $1 in
-		build-and-start) build-and-start ;;
-		start) start ;;
-		remove) remove ;;
-		*) show_usage ;;
-	esac
+	exit 1
 fi
+
+case $1 in
+	build) build ;;
+	start) start ;;
+	rebuild) remove; build; start ;;
+	remove) remove ;;
+	test) run_tests ;;
+	*) show_usage; exit 1 ;;
+esac

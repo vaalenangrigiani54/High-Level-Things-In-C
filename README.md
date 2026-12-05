@@ -15,6 +15,23 @@ What if you want to use C for almost everything? :)
   - Custom colors and styles (ANSI characters).
   - Custom "game engine". In other words it is a function that is executed in a loop until a specific return.
 
+## Docker workspace
+
+```bash
+./dock build    # Builds the image (Ubuntu 24.04 + gcc, gdb, valgrind)
+./dock start    # Opens a shell in /workspace (the user/ folder)
+./dock rebuild  # Recreates the container after changing docker/
+./dock remove   # Removes the container (user/ is kept)
+./dock test     # Runs 'make check' inside a temporary container
+```
+
+`include/` and `src/` are mounted read-only in `/usr/local/include` and `/usr/local/src`, so `#include <collections/set.h>` works everywhere. Inside the container:
+
+```bash
+gcc2 main.c -o main     # Compiles main.c with the whole library and the strict flags
+valgrind2 ./main        # Runs it under valgrind
+```
+
 ## Tests
 
 ```bash

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Compiles the given files together with the whole library (unused functions are discarded by the linker).
+# Usage: gcc2 main.c [other.c ...] -o program
+
+# shellcheck disable=SC2086  # Flags must be split into words
+exec gcc $CFLAGS $LDFLAGS "$@" /usr/local/src/*.c $LDLIBS

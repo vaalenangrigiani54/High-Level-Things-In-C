@@ -1,17 +1,18 @@
 # Same flags as the Dockerfile (without -no-pie and the linker ones, which are for final programs)
 CC      := gcc
-CFLAGS  := -std=c99 -Wall -Wconversion -Wtype-limits -Werror -pedantic -g -O2 -Icontent/include
+CFLAGS  := -std=c99 -Wall -Wconversion -Wtype-limits -Werror -pedantic -g -O2 -Iinclude
 LDLIBS  := -lm
 VFLAGS  := -q --leak-check=full --track-origins=yes --show-reachable=yes --show-leak-kinds=all --error-exitcode=2
 
-SRC_DIR   := content/src
-TEST_DIR  := tests
-BUILD_DIR := build
+SRC_DIR    := src
+TEST_DIR   := tests
+BUILD_ROOT ?= build
+BUILD_DIR  := $(BUILD_ROOT)
 
 # 'make SANITIZE=1 ...' builds with AddressSanitizer + UBSan in a separate folder
 ifeq ($(SANITIZE),1)
     CFLAGS    += -fsanitize=address,undefined -fno-omit-frame-pointer
-    BUILD_DIR := build/sanitize
+    BUILD_DIR := $(BUILD_ROOT)/sanitize
 endif
 
 SRCS      := $(wildcard $(SRC_DIR)/*.c)
@@ -48,7 +49,7 @@ sanitize:
 check: test valgrind sanitize
 
 clean:
-	rm -rf build
+	rm -rf $(BUILD_ROOT)
 
 
 $(LIB): $(OBJS)
