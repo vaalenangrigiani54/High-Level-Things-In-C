@@ -160,7 +160,7 @@ void set_clear(T_SET* set) {
 
 
 size_t set_size(const T_SET* set) {
-    return hashTable_size(set->hashTable);
+    return (set == NULL) ? 0 : hashTable_size(set->hashTable);
 }
 
 

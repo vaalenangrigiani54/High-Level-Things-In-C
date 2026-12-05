@@ -144,47 +144,64 @@ static void listAux_swapElements(listNode_t* node1, listNode_t* node2) {
 }
 
 
-static void listAux_mergeSort_combine(T_LIST* list, T_FUNC_COMPARE cmp, listNode_t* first, listNode_t* half, listNode_t* last) {
-    listNode_t* left = first;
-    listNode_t* right = half->next;
+// Merges two sorted chains (linked only by 'next'). Without 'cmp', it merges randomly: the
+// probability of taking a node is proportional to its chain size, so every result is equally likely.
+static listNode_t* listAux_mergeChains(listNode_t* left, size_t leftSize, listNode_t* right, size_t rightSize, T_FUNC_COMPARE cmp) {
+    listNode_t head = { 0 };
+    listNode_t* tail = &head;
 
-    while (left != right && right != last->next) {
-        bool leftGoesFirst = (cmp == NULL) ? (rand() % 2) : (cmp(left->element, right->element) <= 0);
+    while (leftSize > 0 && rightSize > 0) {
+        bool leftGoesFirst = (cmp == NULL) ?
+            ((size_t) rand() % (leftSize + rightSize) < leftSize)
+            : (cmp(left->element, right->element) <= 0);
 
-        if (leftGoesFirst)
+        if (leftGoesFirst) {
+            tail->next = left;
             left = left->next;
-        else {
-            listNode_t* nodeToSwap = right;
+            leftSize--;
+        } else {
+            tail->next = right;
             right = right->next;
-
-            listAux_removeNode(list, nodeToSwap);
-            listAux_addNodeBetween(list, nodeToSwap, left->prev, left);
+            rightSize--;
         }
+
+        tail = tail->next;
     }
+
+    tail->next = (leftSize > 0) ? left : right;
+    return head.next;
 }
 
 
-static void listAux_mergeSort(T_LIST* list, T_FUNC_COMPARE cmp, listNode_t* first, listNode_t* last) {
-    if (first == last) return;
-    if (first->next == last) {
-        if (cmp(first, last) > 0)
-            listAux_swapElements(first, last);
-        return;
+// Sorts a chain of 'size' nodes ending with NULL. Only 'next' links are updated.
+static listNode_t* listAux_mergeSortChain(listNode_t* first, size_t size, T_FUNC_COMPARE cmp) {
+    if (size <= 1) return first;
+
+    size_t leftSize = size >> 1;
+    listNode_t* leftLast = first;
+    for (size_t i = 1; i < leftSize; i++)
+        leftLast = leftLast->next;
+
+    listNode_t* right = leftLast->next;
+    leftLast->next = NULL;
+
+    listNode_t* left = listAux_mergeSortChain(first, leftSize, cmp);
+    right = listAux_mergeSortChain(right, size - leftSize, cmp);
+    return listAux_mergeChains(left, leftSize, right, size - leftSize, cmp);
+}
+
+
+static void listAux_mergeSort(T_LIST* list, T_FUNC_COMPARE cmp) {
+    list->first = listAux_mergeSortChain(list->first, list->size, cmp);
+
+    // Rebuilding 'prev' links and 'last'
+    listNode_t* prev = NULL;
+    for (listNode_t* node = list->first; node != NULL; node = node->next) {
+        node->prev = prev;
+        prev = node;
     }
 
-    listNode_t* left = first;
-    listNode_t* right = last;
-    listNode_t* half;
-    
-    while (left != right && left->next != right) {
-        left = left->next;
-        right = right->prev;
-        half = left;
-    }
-    
-    listAux_mergeSort(list, cmp, first, half);
-    listAux_mergeSort(list, cmp, half->next, last);
-    listAux_mergeSort_combine(list, cmp, first, half, last);
+    list->last = prev;
 }
 
 
@@ -210,8 +227,9 @@ T_LIST* new_list_fromArray(const T_ARRAY* array) {
     if (list == NULL) return NULL;
 
     list->deepCopyMode = array_deepCopyMode(array);
+    size_t arraySize = array_size(array);
 
-    for (size_t i = 0; i < list->size; i++) {
+    for (size_t i = 0; i < arraySize; i++) {
         if (!list_addLast(list, array_get(array, i))) {
             delete_list(list);
             return NULL;
@@ -229,8 +247,9 @@ T_LIST* new_list_fromTuple(const T_TUPLE* tuple) {
     if (list == NULL) return NULL;
 
     list->deepCopyMode = tuple_deepCopyMode(tuple);
+    size_t tupleSize = tuple_size(tuple);
 
-    for (size_t i = 0; i < list->size; i++) {
+    for (size_t i = 0; i < tupleSize; i++) {
         if (!list_addLast(list, tuple_get(tuple, i))) {
             delete_list(list);
             return NULL;
@@ -268,10 +287,10 @@ int32_t compare_list(const T_LIST* list1, const T_LIST* list2) {
     if (list1 == NULL || list2 == NULL)
         return compare_pointer(list1, list2);
     
-    int32_t diff = (int32_t) (list1->size - list2->size);
-    if (diff != 0) return diff;
+    if (list1->size != list2->size)
+        return (list1->size > list2->size) ? 1 : -1;
 
-    diff = (int32_t) (list1->type - list2->type);
+    int32_t diff = (int32_t) list1->type - (int32_t) list2->type;
     if (diff != 0) return diff;
 
     T_FUNC_COMPARE cmp = type_getCompareFunction(list1->type);
@@ -524,6 +543,8 @@ T_LIST* list_reverse(T_LIST* list, bool cloneList) {
 
 
 T_LIST* list_sort(T_LIST* list, bool cloneList) {
+    if (list == NULL) return NULL;
+
     return list_sortByKey(list, type_getCompareFunction(list->type), cloneList);
 }
 
@@ -535,7 +556,7 @@ T_LIST* list_sortByKey(T_LIST* list, T_FUNC_COMPARE cmp, bool cloneList) {
     if (cmp == NULL) cmp = compare_pointer;
     
     if (list->size >= 2)
-        listAux_mergeSort(list, cmp, list->first, list->last);
+        listAux_mergeSort(list, cmp);
     
     return list;
 }
@@ -546,7 +567,7 @@ T_LIST* list_shuffle(T_LIST* list, bool cloneList) {
     if (list == NULL) return NULL;
 
     if (list->size >= 2)
-        listAux_mergeSort(list, NULL, list->first, list->last);
+        listAux_mergeSort(list, NULL);
 
     return list;
 }
