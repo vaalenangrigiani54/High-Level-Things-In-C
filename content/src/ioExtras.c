@@ -60,14 +60,14 @@ static bool ioExtrasAux_initConsole(struct termios* oldt) {
 
 static bool ioExtrasAux_restoreConsole(struct termios* oldt) {
 	bool ok = tcsetattr(STDIN_FILENO, TCSANOW, oldt) != -1;
-    if (ok)
+    if (!ok)
         perror("tcsetattr");
 
     return ok;
 }
 
 
-static int32_t ioExtrasAux_nextKey() {
+static int32_t ioExtrasAux_nextKey(void) {
 	unsigned char c[20];
 	ssize_t n = read(STDIN_FILENO, c, 20);
     if (n == -1) {
@@ -175,6 +175,9 @@ bool read_string(const char* inputText, char* buffer, int32_t bufferSize, FILE* 
     if (inputText == NULL || buffer == NULL || bufferSize <= 0 || stream == NULL)
         return false;
     
+    fputs(inputText, stdout);
+    fflush(stdout);
+
     if (!fgets(buffer, bufferSize, stream))
         return false;
 
@@ -182,7 +185,7 @@ bool read_string(const char* inputText, char* buffer, int32_t bufferSize, FILE* 
 
     if (len > 0) {
         if (buffer[len - 1] != NEWLINE) {
-            if (isatty(fileno(stdin))) {
+            if (isatty(fileno(stream))) {
                 int c;
                 while ((c = fgetc(stream)) != NEWLINE && c != EOF);
             }
@@ -217,23 +220,23 @@ void sleep_millis(uint64_t milliseconds) {
 }
 
 
-void clearScreen() {
+void clearScreen(void) {
     printf("\x1b[2J\x1b[H");
     fflush(stdout);
 }
 
 
-void hideCursor() {
+void hideCursor(void) {
     printf("\x1b[?25l");
 }
 
 
-void showCursor() {
+void showCursor(void) {
     printf("\x1b[?25h");
 }
 
 
-int32_t waitForKeyPressed() {
+int32_t waitForKeyPressed(void) {
     struct termios oldt;
     if (!ioExtrasAux_initConsole(&oldt))
         return 0;
@@ -258,8 +261,11 @@ bool callbackLoop(int32_t (*callback)(int32_t, __ptr_t), __ptr_t arg, uint32_t f
     ts.tv_nsec = (fps == 1) ? 0 : 1000000000 / fps;
 
     if (!ioExtrasAux_initConsole(&oldt)) return false;
-    if (fcntl(STDIN_FILENO, F_SETFL, O_NONBLOCK) == -1) {
+
+    int oldFlags = fcntl(STDIN_FILENO, F_GETFL);
+    if (oldFlags == -1 || fcntl(STDIN_FILENO, F_SETFL, oldFlags | O_NONBLOCK) == -1) {
         perror("fcntl");
+        ioExtrasAux_restoreConsole(&oldt);
         return false;
     }
 
@@ -271,7 +277,7 @@ bool callbackLoop(int32_t (*callback)(int32_t, __ptr_t), __ptr_t arg, uint32_t f
 	if (!ioExtrasAux_restoreConsole(&oldt))
         return false;
 
-    if (fcntl(STDIN_FILENO, F_SETFL, 0) == -1) {
+    if (fcntl(STDIN_FILENO, F_SETFL, oldFlags) == -1) {
         perror("fcntl");
         return false;
     }

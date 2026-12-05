@@ -48,20 +48,20 @@ bool reallocate(__ptr_t* ptr, size_t bytes);
 void sleep_millis(uint64_t millis);
 
 // Clears the terminal screen.
-void clearScreen();
+void clearScreen(void);
 
 // Hides the cursor in terminal.
-void hideCursor();
+void hideCursor(void);
 
 // Shows the cursor in terminal.
-void showCursor();
+void showCursor(void);
 
 /**
  * Waits until any key is pressed.
  * 
  * @returns The pressed key code. `0` if error.
  */
-int32_t waitForKeyPressed();
+int32_t waitForKeyPressed(void);
 
 /**
  * Executes a function in a loop at a specified framerate.
@@ -93,8 +93,8 @@ Example usage:
 ```
 */
 #define EXECUTE_BEFORE_MAIN(func_name) \
-    void __##func_name##_execute_before_main__() __attribute__ ((constructor)); \
-    void __##func_name##_execute_before_main__()
+    void __##func_name##_execute_before_main__(void) __attribute__ ((constructor)); \
+    void __##func_name##_execute_before_main__(void)
 
 
 /*
@@ -113,8 +113,8 @@ Example usage:
 ```
 */
 #define EXECUTE_AFTER_MAIN(func_name) \
-    void __##func_name##_execute_after_main__() __attribute__ ((destructor)); \
-    void __##func_name##_execute_after_main__()
+    void __##func_name##_execute_after_main__(void) __attribute__ ((destructor)); \
+    void __##func_name##_execute_after_main__(void)
 
 
 #endif // IO_EXTRAS_H
