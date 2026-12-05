@@ -17,21 +17,26 @@ T_HASH_TABLE* new_hashTable(size_t initialCapacity, T_FUNC_DELETE deleteElement,
 
 // delete_hashTable() declared in <dataStructures/types.h>
 
+void hashTable_clear(T_HASH_TABLE* table);
+
 size_t hashTable_size(const T_HASH_TABLE* table);
 
 bool hashTable_add(T_HASH_TABLE* table, __ptr_t element);
 
 bool hashTable_addCopy(T_HASH_TABLE* table, __ptr_t element, T_FUNC_CLONE copyElement);
 
-__ptr_t hashTable_get(const T_HASH_TABLE* table, __ptr_t element);
-#define hashTable_get_(table, type_cast) *(type_cast*) hashTable_get(table)
+__ptr_t hashTable_get(const T_HASH_TABLE* table, const __ptr_t element);
+#define hashTable_get_(table, element, type_cast) *(type_cast*) hashTable_get(table, element)
 
 __ptr_t hashTable_getRandom(const T_HASH_TABLE* table);
 #define hashTable_getRandom_(table, type_cast) *(type_cast*) hashTable_getRandom(table)
 
-bool hashTable_contains(const T_HASH_TABLE* table, __ptr_t element);
+bool hashTable_contains(const T_HASH_TABLE* table, const __ptr_t element);
 
-__ptr_t hashTable_remove(T_HASH_TABLE* table, __ptr_t element, bool deleteOriginalElement);
+bool hashTable_isDeepCopied(const T_HASH_TABLE* table, const __ptr_t element);
+
+// Returns the removed element, or NULL if it was not found or it was deleted (deep copied and 'deleteOriginalElement').
+__ptr_t hashTable_remove(T_HASH_TABLE* table, const __ptr_t element, bool deleteOriginalElement);
 
 
 /*====================================================================================================*/

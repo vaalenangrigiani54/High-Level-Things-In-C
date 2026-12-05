@@ -31,6 +31,12 @@
     #define T_TUPLE Tuple
 #endif
 
+#ifndef T_HASH_TABLE
+    // Data type for hash tables.
+    typedef struct __hashTable__ HashTable;
+    #define T_HASH_TABLE HashTable
+#endif
+
 #ifndef T_DICTIONARY
     // Data type for hash dictionaries.
     typedef struct __dict__ Dictionary;
@@ -72,6 +78,8 @@ void delete_list(T_LIST* list);
 void delete_array(T_ARRAY* array);
 
 void delete_tuple(T_TUPLE* tuple);
+
+void delete_hashTable(T_HASH_TABLE* table);
 
 void delete_dict(T_DICTIONARY* dict);
 
