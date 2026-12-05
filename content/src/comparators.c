@@ -14,7 +14,8 @@ int32_t compare_int16(const int16_t* n1, const int16_t* n2) {
 
 int32_t compare_int32(const int32_t* n1, const int32_t* n2) {
     if (n1 == NULL || n2 == NULL) return compare_pointer(n1, n2);
-    return (int32_t) (*n1 - *n2);
+    if (*n1 == *n2) return 0;
+    return (*n1 > *n2) ? 1 : -1;
 }
 
 int32_t compare_int64(const int64_t* n1, const int64_t* n2) {

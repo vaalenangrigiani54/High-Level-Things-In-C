@@ -104,7 +104,9 @@ funcHash_t type_getHashFunction(type_t type) {
         case TYPE_DOUBLE80: return (funcHash_t) hash_double80;
         case TYPE_CHARACTER: return (funcHash_t) hash_character;
         case TYPE_CHAR_SEQUENCE: return (funcHash_t) hash_charSequence;
+        case TYPE_STRING: return (funcHash_t) hash_str;
         case TYPE_TUPLE: return (funcHash_t) hash_tuple;
+        case TYPE_ARBITRARY: return (funcHash_t) hash_pointer;
         default: {
             int32_t idx = (int32_t) type - TYPE_ARBITRARY - 1;
             return (idx >= 0 && idx < registeredTypes_size) ? registeredTypes[idx]._hash_ : NULL;

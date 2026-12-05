@@ -47,5 +47,5 @@ char* clone_character(const char* c) {
 }
 
 char* clone_charSequence(const char* str) {
-    return (char*) clone_aux(str, sizeof(char) * (strlen(str) + 1));
+    return (str == NULL) ? NULL : (char*) clone_aux(str, sizeof(char) * (strlen(str) + 1));
 }

@@ -48,13 +48,14 @@ uint64_t hash_double80(const long double* x) {
 }
 
 uint64_t hash_character(const char* c) {
-    return hash_fnv64_generic((int32_t*) c, sizeof(int32_t));
+    return hash_fnv64_generic(c, sizeof(char));
 }
 
 uint64_t hash_charSequence(const char* str) {
-    return hash_fnv64_generic(str, sizeof(char) * (strlen(str) + 1));
+    return (str == NULL) ? 0 : hash_fnv64_generic(str, sizeof(char) * (strlen(str) + 1));
 }
 
+// The address is hashed (not the pointed content), like compare_pointer() does
 uint64_t hash_pointer(const __ptr_t p) {
-    return hash_fnv64_generic(p, sizeof(__ptr_t));
+    return hash_fnv64_generic(&p, sizeof(__ptr_t));
 }
