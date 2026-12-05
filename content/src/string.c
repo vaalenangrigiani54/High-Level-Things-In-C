@@ -10,26 +10,37 @@ struct __str__ {
 };
 
 
+/*===================================================================================================*/
+/*--------------------------------------- AUXILIARY FUNCTIONS ---------------------------------------*/
+/*===================================================================================================*/
+
+
+// Copies 'length' characters from 'begin' ('begin' doesn't need to end with END_STRING)
+static T_STRING* strAux_newFromRange(const char* begin, size_t length) {
+    T_STRING* str = malloc(sizeof(T_STRING));
+    if (str == NULL) return NULL;
+
+    str->seq = malloc((length + 1) * sizeof(char));
+    if (str->seq == NULL) {
+        free(str);
+        return NULL;
+    }
+
+    memcpy(str->seq, begin, length);
+    str->seq[length] = END_STRING;
+    str->size = length;
+    return str;
+}
+
+
+
 /*====================================================================================================*/
 /*----------------------------------------- HEADER FUNCTIONS -----------------------------------------*/
 /*====================================================================================================*/
 
 
 T_STRING* new_str(const char* charSequence) {
-    if (charSequence == NULL) return NULL;
-
-    T_STRING* str = malloc(sizeof(T_STRING));
-    if (str == NULL) return NULL;
-
-    str->size = strlen(charSequence);
-    str->seq = malloc((str->size + 1) * sizeof(char));
-    if (str->seq == NULL) {
-        free(str);
-        return NULL;
-    }
-
-    memcpy(str->seq, charSequence, str->size + 1);
-    return str;
+    return (charSequence == NULL) ? NULL : strAux_newFromRange(charSequence, strlen(charSequence));
 }
 
 
@@ -65,7 +76,9 @@ size_t str_size(const T_STRING* str) {
 
 
 T_STRING* str_input(const char* inputText, int32_t bufferSize) {
-    char buffer[bufferSize + 2];
+    if (bufferSize <= 0) return NULL;
+
+    char buffer[bufferSize];
     if (!read_string(inputText, buffer, bufferSize, stdin))
         return NULL;
 
@@ -74,7 +87,7 @@ T_STRING* str_input(const char* inputText, int32_t bufferSize) {
 
 
 char str_charAt(const T_STRING* str, size_t pos) {
-    return (str == NULL) ? END_STRING : str->seq[pos];
+    return (str == NULL || pos >= str->size) ? END_STRING : str->seq[pos];
 }
 
 
@@ -92,7 +105,10 @@ T_STRING* str_concat(const T_STRING* str1, const T_STRING* str2) {
 
     concatenated->size = length;
     concatenated->seq = malloc((length + 1) * sizeof(char));
-    if (concatenated->seq == NULL) return NULL;
+    if (concatenated->seq == NULL) {
+        free(concatenated);
+        return NULL;
+    }
 
     memcpy(concatenated->seq, str1->seq, str1->size + 1);
     memcpy(concatenated->seq + str1->size, str2->seq, str2->size + 1);
@@ -104,11 +120,11 @@ T_STRING* str_toUpper(T_STRING* str, bool cloneStr) {
     T_STRING* strAux = cloneStr ? clone_str(str) : str;
     if (strAux == NULL) return NULL;
 
-    for (size_t i = 0; i < str->size; i++) {
-        char c = str->seq[i];
+    for (size_t i = 0; i < strAux->size; i++) {
+        char c = strAux->seq[i];
 
         if (c >= 'a' && c <= 'z')
-            str->seq[i] = c + ('A' - 'a');
+            strAux->seq[i] = c + ('A' - 'a');
     }
 
     return strAux;
@@ -119,47 +135,45 @@ T_STRING* str_toLower(T_STRING* str, bool cloneStr) {
     T_STRING* strAux = cloneStr ? clone_str(str) : str;
     if (strAux == NULL) return NULL;
 
-    for (size_t i = 0; i < str->size; i++) {
-        char c = str->seq[i];
+    for (size_t i = 0; i < strAux->size; i++) {
+        char c = strAux->seq[i];
 
         if (c >= 'A' && c <= 'Z')
-            str->seq[i] = c + ('a' - 'A');
+            strAux->seq[i] = c + ('a' - 'A');
     }
 
     return strAux;
 }
 
 
+// Like Python: 'delim' is a whole substring and empty substrings are kept ("a,,b" -> ["a", "", "b"])
 T_ARRAY* str_split(const T_STRING* str, const char* delim) {
     if (str == NULL || delim == NULL) return NULL;
 
-    size_t i = strlen(delim), amount = 0;
-    if (i == 0) return NULL;
+    size_t delimSize = strlen(delim), amount = 1;
+    if (delimSize == 0) return NULL;
 
-    const char* temp = str->seq;
-    while ((temp = strstr(temp, delim)) != NULL) {
+    for (const char* found = strstr(str->seq, delim); found != NULL; found = strstr(found + delimSize, delim))
         amount++;
-        temp += i;
-    }
 
     T_ARRAY* substrings = new_array(TYPE_STRING, amount);
     if (substrings == NULL) return NULL;
 
-    i = 0;
-    char buffer[str->size + 1];
-    memcpy(buffer, str->seq, str->size + 1);
-    temp = strtok(buffer, delim);
+    const char* begin = str->seq;
 
-    while (temp != NULL) {
-        array_addLast(substrings, new_str(temp));
+    for (size_t i = 0; i < amount; i++) {
+        const char* end = strstr(begin, delim);
+        if (end == NULL) end = str->seq + str->size;
 
-        if (!array_markElementAsDeepCopied(substrings, i, true)) {
+        T_STRING* substring = strAux_newFromRange(begin, (size_t) (end - begin));
+        if (substring == NULL || !array_addLast(substrings, substring)) {
+            delete_str(substring);
             delete_array(substrings);
             return NULL;
         }
 
-        temp = strtok(NULL, delim);
-        i++;
+        array_markElementAsDeepCopied(substrings, i, true);
+        begin = end + delimSize;
     }
 
     return substrings;

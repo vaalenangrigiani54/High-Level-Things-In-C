@@ -24,8 +24,9 @@ T_STRING* str_toLower(T_STRING* str, bool cloneStr);
 
 T_ARRAY* str_split(const T_STRING* str, const char* delim);
 
-#define ITERATE_STRING(str, c, idx) \
-    for (size_t idx = 0, char c = str_charAt(str, idx); c != END_STRING; idx++, c = str_charAt(str, idx))
+// 'c' is a `const char*` to the current character. Its position is `c - str_bytes(str)`.
+#define ITERATE_STRING(str, c) \
+    for (const char* c = str_bytes(str); c != NULL && *c != END_STRING; c++)
 
 
 #endif // STRING_COLLECTION_H
