@@ -376,7 +376,9 @@ bool list_addFirst(T_LIST* list, __ptr_t element) {
 
 
 bool list_addLast(T_LIST* list, __ptr_t element) {
-    return list_add(list, element, list_size(list));
+    if (list == NULL) return false;
+
+    return list_add(list, element, list->size);
 }
 
 
@@ -394,7 +396,9 @@ __ptr_t list_getFirst(const T_LIST* list) {
 
 
 __ptr_t list_getLast(const T_LIST* list) {
-    return list_get(list, list_size(list) - 1);
+    if (list == NULL || list->size == 0) return NULL;
+
+    return list_get(list, list->size - 1);
 }
 
 
