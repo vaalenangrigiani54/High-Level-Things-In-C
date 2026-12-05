@@ -32,73 +32,43 @@ static bool aux_array_reallocate(T_ARRAY* array, size_t newCapacity) {
 
 
 static void aux_array_swapElements(T_ARRAY* array, size_t pos1, size_t pos2) {
-    if (pos1 == pos2 || pos1 > array->size || pos2 > array->size)
+    if (pos1 == pos2 || pos1 >= array->size || pos2 >= array->size)
         return;
-    
-    __ptr_t temp1 = array->content[pos1];
-    bool temp2 = array->deepCopied[pos1];
+
+    __ptr_t elemAux = array->content[pos1];
+    bool deepAux = array->deepCopied[pos1];
     array->content[pos1] = array->content[pos2];
     array->deepCopied[pos1] = array->deepCopied[pos2];
-    array->content[pos1] = temp1;
-    array->deepCopied[pos2] = temp2;
+    array->content[pos2] = elemAux;
+    array->deepCopied[pos2] = deepAux;
 }
 
 
-static void aux_array_merge(T_ARRAY* array, size_t beginLeft, size_t endLeft, size_t beginRight, size_t endRight, T_FUNC_COMPARE cmp) {
-    size_t size = endRight - beginLeft + 1;
-    size_t i_left = beginLeft, i_right = beginRight, i_aux = 0;
-    __ptr_t elem_aux[size];
-    bool deep_aux[size];
+// Merges [begin, mid] and [mid + 1, end]. Buffers must have room for 'end - begin + 1' elements.
+static void aux_array_merge(T_ARRAY* array, size_t begin, size_t mid, size_t end, T_FUNC_COMPARE cmp, __ptr_t* elemBuffer, bool* deepBuffer) {
+    size_t i_left = begin, i_right = mid + 1, i_aux = 0;
 
-    while (i_left <= endLeft && i_right <= endRight) {
-        __ptr_t elem_left = array->content[i_left];
-        __ptr_t elem_right = array->content[i_right];
-        bool deep_left = array->deepCopied[i_left];
-        bool deep_right = array->deepCopied[i_right];
+    while (i_left <= mid || i_right <= end) {
+        bool takeLeft = (i_right > end) || (i_left <= mid && cmp(array->content[i_left], array->content[i_right]) <= 0);
+        size_t i_taken = takeLeft ? i_left++ : i_right++;
 
-        if (cmp(elem_left, elem_right) <= 0) {
-            elem_aux[i_aux] = elem_left;
-            deep_aux[i_aux] = deep_left;
-            i_left++;
-        } else {
-            elem_aux[i_aux] = elem_right;
-            deep_aux[i_aux] = deep_right;
-            i_right++;
-        }
-
-        i_aux++;
-    }
-    
-    while (i_left <= endLeft) {
-        i_left++;
+        elemBuffer[i_aux] = array->content[i_taken];
+        deepBuffer[i_aux] = array->deepCopied[i_taken];
         i_aux++;
     }
 
-    while (i_right <= endRight) {
-        i_right++;
-        i_aux++;
-    }
-
-    memcpy(array->content + beginLeft, elem_aux, size * sizeof(__ptr_t));
-    memcpy(array->deepCopied + beginLeft, deep_aux, size * sizeof(bool));
+    memcpy(array->content + begin, elemBuffer, i_aux * sizeof(__ptr_t));
+    memcpy(array->deepCopied + begin, deepBuffer, i_aux * sizeof(bool));
 }
 
 
-static void aux_array_mergeSort(T_ARRAY* array, size_t begin, size_t end, T_FUNC_COMPARE cmp) {
-    if (begin == end || end >= array->size)
-        return;
-    else if (begin + 1 == end) {
-        aux_array_swapElements(array, begin, end);
-        return;
-    }
+static void aux_array_mergeSort(T_ARRAY* array, size_t begin, size_t end, T_FUNC_COMPARE cmp, __ptr_t* elemBuffer, bool* deepBuffer) {
+    if (begin >= end) return;
 
-    size_t mid = (begin + end) >> 1;
-    size_t begin_left = begin, end_left = mid;
-    size_t begin_right = mid + 1, end_right = end;
-
-    aux_array_mergeSort(array, begin_left, end_left, cmp);
-    aux_array_mergeSort(array, begin_right, end_right, cmp);
-    aux_array_merge(array, begin_left, end_left, begin_right, end_right, cmp);
+    size_t mid = begin + ((end - begin) >> 1);
+    aux_array_mergeSort(array, begin, mid, cmp, elemBuffer, deepBuffer);
+    aux_array_mergeSort(array, mid + 1, end, cmp, elemBuffer, deepBuffer);
+    aux_array_merge(array, begin, mid, end, cmp, elemBuffer, deepBuffer);
 }
 
 
@@ -162,8 +132,9 @@ T_ARRAY* new_array_fromTuple(const T_TUPLE* tuple) {
     if (array == NULL) return NULL;
 
     array->deepCopyMode = tuple_deepCopyMode(tuple);
+    size_t tupleSize = tuple_size(tuple);
 
-    for (size_t i = 0; i < array->size; i++) {
+    for (size_t i = 0; i < tupleSize; i++) {
         if (!array_addLast(array, tuple_get(tuple, i))) {
             delete_array(array);
             return NULL;
@@ -205,10 +176,10 @@ int32_t compare_array(const T_ARRAY* array1, const T_ARRAY* array2) {
     if (array1 == NULL || array2 == NULL)
         return compare_pointer(array1, array2);
     
-    int32_t diff = (int32_t) (array1->size - array2->size);
-    if (diff != 0) return diff;
+    if (array1->size != array2->size)
+        return (array1->size > array2->size) ? 1 : -1;
 
-    diff = (int32_t) (array1->type - array2->type);
+    int32_t diff = (int32_t) array1->type - (int32_t) array2->type;
     if (diff != 0) return diff;
 
     T_FUNC_COMPARE cmp = type_getCompareFunction(array1->type);
@@ -316,27 +287,29 @@ bool array_addFirst(T_ARRAY* array, __ptr_t element) {
 
 
 bool array_addLast(T_ARRAY* array, __ptr_t element) {
+    if (array == NULL) return false;
+
     return array_add(array, element, array->size);
 }
 
 
 __ptr_t array_get(const T_ARRAY* array, size_t pos) {
-    return (array == NULL) ? NULL : array->content[pos];
+    return (array == NULL || pos >= array->size) ? NULL : array->content[pos];
 }
 
 
 __ptr_t array_getFirst(const T_ARRAY* array) {
-    return (array == NULL) ? NULL : array->content[0];
+    return (array == NULL || array->size == 0) ? NULL : array->content[0];
 }
 
 
 __ptr_t array_getLast(const T_ARRAY* array) {
-    return (array == NULL) ? NULL : array->content[array->size - 1];
+    return (array == NULL || array->size == 0) ? NULL : array->content[array->size - 1];
 }
 
 
 __ptr_t array_getRandom(const T_ARRAY* array) {
-    return (array == NULL) ? NULL : array->content[(size_t) rand() % array->size];
+    return (array == NULL || array->size == 0) ? NULL : array->content[(size_t) rand() % array->size];
 }
 
 
@@ -361,6 +334,8 @@ __ptr_t array_removeFirst(T_ARRAY* array) {
 
 
 __ptr_t array_removeLast(T_ARRAY* array) {
+    if (array == NULL || array->size == 0) return NULL;
+
     return array_remove(array, array->size - 1);
 }
 
@@ -414,8 +389,8 @@ T_ARRAY* array_filter(const T_ARRAY* array, bool (*filter)(__ptr_t, __ptr_t), __
 
 
 T_ARRAY* array_extend(T_ARRAY* array, const T_ARRAY* newElements, bool cloneArray) {
-    if (array->type != newElements->type) return NULL;
-    
+    if (array == NULL || newElements == NULL || array->type != newElements->type) return NULL;
+
     array = cloneArray ? clone_array(array) : array;
     if (array == NULL) return NULL;
 
@@ -468,6 +443,8 @@ T_ARRAY* array_reverse(T_ARRAY* array, bool cloneArray) {
 
 
 T_ARRAY* array_sort(T_ARRAY* array, bool cloneArray) {
+    if (array == NULL) return NULL;
+
     return array_sortByKey(array, type_getCompareFunction(array->type), cloneArray);
 }
 
@@ -477,8 +454,24 @@ T_ARRAY* array_sortByKey(T_ARRAY* array, T_FUNC_COMPARE cmp, bool cloneArray) {
     if (array == NULL) return NULL;
 
     if (cmp == NULL) cmp = compare_pointer;
+    if (array->size < 2) return array;
 
-    aux_array_mergeSort(array, 0, array->size - 1, cmp);
+    // Buffers in the heap: VLAs would overflow the stack with big arrays
+    __ptr_t* elemBuffer = malloc(array->size * sizeof(__ptr_t));
+    bool* deepBuffer = malloc(array->size * sizeof(bool));
+    bool success = (elemBuffer != NULL && deepBuffer != NULL);
+
+    if (success)
+        aux_array_mergeSort(array, 0, array->size - 1, cmp, elemBuffer, deepBuffer);
+
+    free(elemBuffer);
+    free(deepBuffer);
+
+    if (!success) {
+        if (cloneArray) delete_array(array);
+        return NULL;
+    }
+
     return array;
 }
 
@@ -487,8 +480,9 @@ T_ARRAY* array_shuffle(T_ARRAY* array, bool cloneArray) {
     array = cloneArray ? clone_array(array) : array;
     if (array == NULL) return NULL;
 
-    for (size_t i = 0; i < array->size; i++)
-        aux_array_swapElements(array, i, (size_t) rand() % array->size);
+    // Fisher-Yates: every permutation has the same probability
+    for (size_t i = array->size; i > 1; i--)
+        aux_array_swapElements(array, i - 1, (size_t) rand() % i);
 
     return array;
 }
