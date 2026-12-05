@@ -1,6 +1,6 @@
-#include <dataStructures/set.h>
-#include <dataStructures/array.h>
-#include <dataStructures/hashTable.h>
+#include <collections/set.h>
+#include <collections/array.h>
+#include <collections/hashTable.h>
 #include <comparators.h>
 
 struct __set__ {

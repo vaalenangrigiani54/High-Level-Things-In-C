@@ -1,8 +1,8 @@
-#ifndef DATA_STRUCTURES_TYPES_H
+#ifndef COLLECTIONS_TYPES_H
 /**
  * You shouldn't include this header manually in your projects. It is not useful.
  */
-#define DATA_STRUCTURES_TYPES_H
+#define COLLECTIONS_TYPES_H
 
 #include <stdint.h>
 
@@ -37,10 +37,10 @@
     #define T_HASH_TABLE HashTable
 #endif
 
-#ifndef T_DICTIONARY
-    // Data type for hash dictionaries.
-    typedef struct __dict__ Dictionary;
-    #define T_DICTIONARY Dictionary
+#ifndef T_MAP
+    // Data type for hash maps.
+    typedef struct __map__ Map;
+    #define T_MAP Map
 #endif
 
 #ifndef T_SET
@@ -62,7 +62,7 @@ T_ARRAY* clone_array(const T_ARRAY* array);
 
 T_TUPLE* clone_tuple(const T_TUPLE* tuple);
 
-T_DICTIONARY* clone_dict(const T_DICTIONARY* dict);
+T_MAP* clone_map(const T_MAP* map);
 
 T_SET* clone_set(const T_SET* set);
 
@@ -81,7 +81,7 @@ void delete_tuple(T_TUPLE* tuple);
 
 void delete_hashTable(T_HASH_TABLE* table);
 
-void delete_dict(T_DICTIONARY* dict);
+void delete_map(T_MAP* map);
 
 void delete_set(T_SET* set);
 
@@ -98,7 +98,7 @@ int32_t compare_array(const T_ARRAY* array1, const T_ARRAY* array2);
 
 int32_t compare_tuple(const T_TUPLE* tuple1, const T_TUPLE* tuple2);
 
-int32_t compare_dict(const T_DICTIONARY* dict1, const T_DICTIONARY* dict2);
+int32_t compare_map(const T_MAP* map1, const T_MAP* map2);
 
 int32_t compare_set(const T_SET* set1, const T_SET* set2);
 
@@ -112,4 +112,4 @@ uint64_t hash_str(const T_STRING* str);
 uint64_t hash_tuple(const T_TUPLE* tuple);
 
 
-#endif // DATA_STRUCTURES_TYPES_H
+#endif // COLLECTIONS_TYPES_H

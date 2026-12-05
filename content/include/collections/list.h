@@ -1,7 +1,7 @@
-#ifndef LIST_DATA_STRUCTURE_H
-#define LIST_DATA_STRUCTURE_H
+#ifndef LIST_COLLECTION_H
+#define LIST_COLLECTION_H
 
-#include <dataStructures/types.h>
+#include <collections/types.h>
 #include <moreTypes_advanced.h>
 
 #ifndef listIterator_t
@@ -19,7 +19,7 @@ T_LIST* new_list_fromArray(const T_ARRAY* array);
 
 T_LIST* new_list_fromTuple(const T_TUPLE* tuple);
 
-// clone_list(), delete_list() and compare_list() declared in <dataStructures/types.h>
+// clone_list(), delete_list() and compare_list() declared in <collections/types.h>
 
 bool list_enableDeepCopyMode(T_LIST* list, bool enabled);
 
@@ -105,4 +105,4 @@ __ptr_t listIter_get(const listIterator_t iter);
 size_t listIter_getPos(const listIterator_t iter);
 
 
-#endif // LIST_DATA_STRUCTURE_H
+#endif // LIST_COLLECTION_H

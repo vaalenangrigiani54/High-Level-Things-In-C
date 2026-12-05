@@ -1,7 +1,7 @@
-#ifndef TUPLE_DATA_STRUCTURE_H
-#define TUPLE_DATA_STRUCTURE_H
+#ifndef TUPLE_COLLECTION_H
+#define TUPLE_COLLECTION_H
 
-#include <dataStructures/types.h>
+#include <collections/types.h>
 #include <moreTypes_advanced.h>
 
 
@@ -9,7 +9,7 @@
 /*-------------------------------------------- FUNCTIONS --------------------------------------------*/
 /*===================================================================================================*/
 
-// clone_tuple(), delete_tuple(), compare_tuple() and hash_tuple() declared in <dataStructures/types.h>
+// clone_tuple(), delete_tuple(), compare_tuple() and hash_tuple() declared in <collections/types.h>
 
 T_TUPLE* new_tuple(size_t size, bool cloneElements, type_t type, ...);
 
@@ -43,4 +43,4 @@ __ptr_t tuple_find(const T_TUPLE* tuple, T_FUNC_COMPARE cmp, const __ptr_t crite
 int64_t tuple_sum(const T_TUPLE* tuple, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t arg);
 
 
-#endif // TUPLE_DATA_STRUCTURE_H
+#endif // TUPLE_COLLECTION_H

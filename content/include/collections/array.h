@@ -1,7 +1,7 @@
-#ifndef ARRAY_DATA_STRUCTURE_H
-#define ARRAY_DATA_STRUCTURE_H
+#ifndef ARRAY_COLLECTION_H
+#define ARRAY_COLLECTION_H
 
-#include <dataStructures/types.h>
+#include <collections/types.h>
 #include <moreTypes_advanced.h>
 
 
@@ -15,7 +15,7 @@ T_ARRAY* new_array_fromLinkedList(const T_LIST* list);
 
 T_ARRAY* new_array_fromTuple(const T_TUPLE* tuple);
 
-// clone_array(), delete_array() and compare_array() declared in <dataStructures/types.h>
+// clone_array(), delete_array() and compare_array() declared in <collections/types.h>
 
 bool array_enableDeepCopyMode(T_ARRAY* array, bool enabled);
 
@@ -79,4 +79,4 @@ T_ARRAY* array_sortByKey(T_ARRAY* array, T_FUNC_COMPARE cmp, bool cloneArray);
 T_ARRAY* array_shuffle(T_ARRAY* array, bool cloneArray);
 
 
-#endif // ARRAY_DATA_STRUCTURE_H
+#endif // ARRAY_COLLECTION_H

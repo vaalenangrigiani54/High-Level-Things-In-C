@@ -1,4 +1,4 @@
-#include <dataStructures/hashTable.h>
+#include <collections/hashTable.h>
 #include <string.h>
 #define HASH_TREE_HEIGHT 3              // Root -> intermediate levels -> leaves
 #define HASH_CAPACITY_PER_LEVEL 8

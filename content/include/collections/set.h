@@ -1,7 +1,7 @@
-#ifndef SET_DATA_STRUCTURE_H
-#define SET_DATA_STRUCTURE_H
+#ifndef SET_COLLECTION_H
+#define SET_COLLECTION_H
 
-#include <dataStructures/types.h>
+#include <collections/types.h>
 #include <moreTypes_advanced.h>
 
 typedef struct __setIter__* setIter_t;
@@ -13,7 +13,7 @@ typedef struct __setIter__* setIter_t;
 
 T_SET* new_set(type_t type, size_t initialCapacity);
 
-// clone_set(), delete_set(), and compare_set() declared in <dataStructures/types.h>
+// clone_set(), delete_set(), and compare_set() declared in <collections/types.h>
 
 bool set_enableDeepCopyMode(T_SET* set, bool enabled);
 
@@ -64,4 +64,4 @@ __ptr_t setIter_get(const setIter_t iter);
 #define setIter_get_(iter, type_cast) *(type_cast*) setIter_get(iter)
 
 
-#endif // SET_DATA_STRUCTURE_H
+#endif // SET_COLLECTION_H

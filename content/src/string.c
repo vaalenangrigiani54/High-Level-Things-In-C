@@ -1,4 +1,4 @@
-#include <dataStructures/string.h>
+#include <collections/string.h>
 #include <comparators.h>
 #include <hash.h>
 #include <ioExtras.h>

@@ -1,6 +1,6 @@
-#include <dataStructures/list.h>
-#include <dataStructures/array.h>
-#include <dataStructures/tuple.h>
+#include <collections/list.h>
+#include <collections/array.h>
+#include <collections/tuple.h>
 #include <comparators.h>
 
 

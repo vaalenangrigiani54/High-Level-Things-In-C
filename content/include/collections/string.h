@@ -1,12 +1,12 @@
-#ifndef STRING_DATA_STRUCTURE_H
-#define STRING_DATA_STRUCTURE_H
+#ifndef STRING_COLLECTION_H
+#define STRING_COLLECTION_H
 
-#include <dataStructures/array.h>
+#include <collections/array.h>
 
 
 T_STRING* new_str(const char* charSequence);
 
-// clone_str(), delete_str(), compare_str() and hash_str() declared in <dataStructures/types.h>
+// clone_str(), delete_str(), compare_str() and hash_str() declared in <collections/types.h>
 
 size_t str_size(const T_STRING* str);
 
@@ -28,4 +28,4 @@ T_ARRAY* str_split(const T_STRING* str, const char* delim);
     for (size_t idx = 0, char c = str_charAt(str, idx); c != END_STRING; idx++, c = str_charAt(str, idx))
 
 
-#endif // STRING_DATA_STRUCTURE_H
+#endif // STRING_COLLECTION_H

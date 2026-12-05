@@ -1,7 +1,7 @@
-#ifndef HASH_TABLE_DATA_STRUCTURE_H
-#define HASH_TABLE_DATA_STRUCTURE_H
+#ifndef HASH_TABLE_COLLECTION_H
+#define HASH_TABLE_COLLECTION_H
 
-#include <dataStructures/types.h>
+#include <collections/types.h>
 #include <moreTypes_advanced.h>
 #include <comparators.h>
 #include <hash.h>
@@ -15,7 +15,7 @@ typedef struct __hashTableIter__* hashIter_t;
 
 T_HASH_TABLE* new_hashTable(size_t initialCapacity, T_FUNC_DELETE deleteElement, T_FUNC_COMPARE cmpElement, T_FUNC_HASH hashElement);
 
-// delete_hashTable() declared in <dataStructures/types.h>
+// delete_hashTable() declared in <collections/types.h>
 
 void hashTable_clear(T_HASH_TABLE* table);
 
@@ -55,4 +55,4 @@ __ptr_t hashIter_get(const hashIter_t iter);
 #define hashIter_get_(iter, type_cast) *(type_cast*) hashIter_get(iter)
 
 
-#endif // HASH_TABLE_DATA_STRUCTURE_H
+#endif // HASH_TABLE_COLLECTION_H
