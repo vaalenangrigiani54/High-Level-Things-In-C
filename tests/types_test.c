@@ -1,5 +1,5 @@
 #include <moreTypes_advanced.h>
-#include <collections/set.h>
+#include <collections/hashSet.h>
 #include <cloners.h>
 #include <comparators.h>
 #include <hash.h>
@@ -88,27 +88,27 @@ static void test_hashAndClone(void) {
 static void test_registeredType(void) {
     CHECK(TYPE_POINT > TYPE_ARBITRARY);
 
-    T_SET* set = Set_new(TYPE_POINT, 0);
+    T_HASH_SET* set = HashSet_new(TYPE_POINT, 0);
     REQUIRE(set != NULL);
-    Set_enableDeepCopyMode(set, true);
+    HashSet_enableDeepCopyMode(set, true);
 
     point_t a = { 1, 2 }, b = { 1, 2 }, c = { 3, 4 };
-    CHECK(Set_add(set, &a) && Set_add(set, &b) && Set_add(set, &c));
-    CHECK(Set_size(set) == 2 && Set_contains(set, &b));
+    CHECK(HashSet_add(set, &a) && HashSet_add(set, &b) && HashSet_add(set, &c));
+    CHECK(HashSet_size(set) == 2 && HashSet_contains(set, &b));
 
-    Set_delete(set);
+    HashSet_delete(set);
 }
 
 
 static void test_arbitraryPointersInSet(void) {
-    T_SET* set = Set_new(TYPE_ARBITRARY, 0);
+    T_HASH_SET* set = HashSet_new(TYPE_ARBITRARY, 0);
     REQUIRE(set != NULL);
 
     int64_t x = 1, y = 1;
-    CHECK(Set_add(set, &x) && Set_add(set, &y) && Set_add(set, &x));
-    CHECK(Set_size(set) == 2);      // Different addresses, even with the same content
+    CHECK(HashSet_add(set, &x) && HashSet_add(set, &y) && HashSet_add(set, &x));
+    CHECK(HashSet_size(set) == 2);      // Different addresses, even with the same content
 
-    Set_delete(set);
+    HashSet_delete(set);
 }
 
 

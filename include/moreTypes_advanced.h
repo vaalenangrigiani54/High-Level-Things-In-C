@@ -20,8 +20,8 @@ typedef enum __types_enum__ {
     TYPE_ARRAY, // Array*
     TYPE_BIT_ARRAY, // BitArray*
     TYPE_TUPLE, // Tuple*
-    TYPE_MAP, // Map*
-    TYPE_SET, // Set*
+    TYPE_HASH_MAP, // HashMap*
+    TYPE_HASH_SET, // HashSet*
     TYPE_ARBITRARY // Any unregistered type
 } type_t;
 

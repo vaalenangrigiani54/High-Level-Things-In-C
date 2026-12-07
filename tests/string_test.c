@@ -1,5 +1,5 @@
 #include <collections/string.h>
-#include <collections/set.h>
+#include <collections/hashSet.h>
 #include <string.h>
 #include "test.h"
 
@@ -90,17 +90,17 @@ static void test_iterate(void) {
 
 
 static void test_stringsInSet(void) {
-    T_SET* set = Set_new(TYPE_STRING, 0);
+    T_HASH_SET* set = HashSet_new(TYPE_STRING, 0);
     T_STRING* a = String_new("uno");
     T_STRING* b = String_new("uno");
     T_STRING* c = String_new("dos");
     REQUIRE(set != NULL && a != NULL && b != NULL && c != NULL);
 
-    Set_enableDeepCopyMode(set, true);
-    CHECK(Set_add(set, a) && Set_add(set, b) && Set_add(set, c));
-    CHECK(Set_size(set) == 2 && Set_contains(set, b));
+    HashSet_enableDeepCopyMode(set, true);
+    CHECK(HashSet_add(set, a) && HashSet_add(set, b) && HashSet_add(set, c));
+    CHECK(HashSet_size(set) == 2 && HashSet_contains(set, b));
 
-    Set_delete(set);
+    HashSet_delete(set);
     String_delete(a); String_delete(b); String_delete(c);
 }
 

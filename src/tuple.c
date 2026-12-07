@@ -106,7 +106,7 @@ T_TUPLE* Tuple_newFromLinkedList(const T_LIST* list) {
 
     tuple->deepCopyMode = tuple->deepCopiedElements;
     T_FUNC_CLONE clone = type_getCloneFunction(tuple->type);
-    listIterator_t i = ListIter_begin(list);
+    ListIter* i = ListIter_begin(list);
 
     while (ListIter_hasNext(i)) {
         __ptr_t element = ListIter_get(i);

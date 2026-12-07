@@ -43,16 +43,16 @@
     #define T_HASH_TABLE HashTable
 #endif
 
-#ifndef T_MAP
+#ifndef T_HASH_MAP
     // Data type for hash maps.
-    typedef struct __map__ Map;
-    #define T_MAP Map
+    typedef struct __hashMap__ HashMap;
+    #define T_HASH_MAP HashMap
 #endif
 
-#ifndef T_SET
+#ifndef T_HASH_SET
     // Data type for hash sets.
-    typedef struct __set__ Set;
-    #define T_SET Set
+    typedef struct __hashSet__ HashSet;
+    #define T_HASH_SET HashSet
 #endif
 
 
@@ -70,9 +70,9 @@ T_BIT_ARRAY* BitArray_clone(const T_BIT_ARRAY* self);
 
 T_TUPLE* Tuple_clone(const T_TUPLE* self);
 
-T_MAP* Map_clone(const T_MAP* self);
+T_HASH_MAP* HashMap_clone(const T_HASH_MAP* self);
 
-T_SET* Set_clone(const T_SET* self);
+T_HASH_SET* HashSet_clone(const T_HASH_SET* self);
 
 
 /*==================================================*/
@@ -91,9 +91,9 @@ void Tuple_delete(T_TUPLE* self);
 
 void HashTable_delete(T_HASH_TABLE* self);
 
-void Map_delete(T_MAP* self);
+void HashMap_delete(T_HASH_MAP* self);
 
-void Set_delete(T_SET* self);
+void HashSet_delete(T_HASH_SET* self);
 
 
 /*=================================================*/
@@ -110,9 +110,9 @@ int32_t BitArray_compare(const T_BIT_ARRAY* self, const T_BIT_ARRAY* other);
 
 int32_t Tuple_compare(const T_TUPLE* self, const T_TUPLE* other);
 
-int32_t Map_compare(const T_MAP* self, const T_MAP* other);
+int32_t HashMap_compare(const T_HASH_MAP* self, const T_HASH_MAP* other);
 
-int32_t Set_compare(const T_SET* self, const T_SET* other);
+int32_t HashSet_compare(const T_HASH_SET* self, const T_HASH_SET* other);
 
 
 /*=================================================*/

@@ -4,9 +4,7 @@
 #include <collections/types.h>
 #include <moreTypes_advanced.h>
 
-#ifndef listIterator_t
-    #define listIterator_t struct __listIter__*
-#endif
+typedef struct __listIter__ ListIter;
 
 
 /*===================================================================================================*/
@@ -89,20 +87,20 @@ T_LIST* List_shuffle(T_LIST* self, bool cloneList);
 /*---------------------------------------- ITERATOR FUNCTIONS ----------------------------------------*/
 /*====================================================================================================*/
 
-listIterator_t ListIter_begin(const T_LIST* associated);
+ListIter* ListIter_begin(const T_LIST* associated);
 
-listIterator_t ListIter_end(const T_LIST* associated);
+ListIter* ListIter_end(const T_LIST* associated);
 
-bool ListIter_next(listIterator_t self);
+bool ListIter_next(ListIter* self);
 
-bool ListIter_back(listIterator_t self);
+bool ListIter_back(ListIter* self);
 
-bool ListIter_hasNext(const listIterator_t self);
+bool ListIter_hasNext(const ListIter* self);
 
-__ptr_t ListIter_get(const listIterator_t self);
+__ptr_t ListIter_get(const ListIter* self);
 #define ListIter_get_(self, type_cast) *(type_cast*) ListIter_get(self)
 
-size_t ListIter_getPos(const listIterator_t self);
+size_t ListIter_getPos(const ListIter* self);
 
 
 #endif // LIST_COLLECTION_H

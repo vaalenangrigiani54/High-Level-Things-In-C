@@ -1,7 +1,7 @@
 #include <collections/tuple.h>
 #include <collections/list.h>
 #include <collections/array.h>
-#include <collections/set.h>
+#include <collections/hashSet.h>
 #include "test.h"
 
 
@@ -72,14 +72,14 @@ static void test_tuplesInSet(void) {
     int64_t a = 1, b = 2;
     T_TUPLE* t1 = Tuple_new(2, true, TYPE_INT64, &a, &b);
     T_TUPLE* t2 = Tuple_new(2, true, TYPE_INT64, &a, &b);
-    T_SET* set = Set_new(TYPE_TUPLE, 0);
+    T_HASH_SET* set = HashSet_new(TYPE_TUPLE, 0);
     REQUIRE(t1 != NULL && t2 != NULL && set != NULL);
 
     // Equal tuples are the same element
-    CHECK(Set_add(set, t1) && Set_add(set, t2));
-    CHECK(Set_size(set) == 1);
+    CHECK(HashSet_add(set, t1) && HashSet_add(set, t2));
+    CHECK(HashSet_size(set) == 1);
 
-    Set_delete(set);
+    HashSet_delete(set);
     Tuple_delete(t1);
     Tuple_delete(t2);
 }

@@ -33,8 +33,8 @@ funcClone_t type_getCloneFunction(type_t type) {
         case TYPE_ARRAY: return (funcClone_t) Array_clone;
         case TYPE_BIT_ARRAY: return (funcClone_t) BitArray_clone;
         case TYPE_TUPLE: return (funcClone_t) Tuple_clone;
-        case TYPE_MAP: return (funcClone_t) Map_clone;
-        case TYPE_SET: return (funcClone_t) Set_clone;
+        case TYPE_HASH_MAP: return (funcClone_t) HashMap_clone;
+        case TYPE_HASH_SET: return (funcClone_t) HashSet_clone;
         default: {
             int32_t idx = (int32_t) type - TYPE_ARBITRARY - 1;
             return (idx >= 0 && idx < registeredTypes_size) ? registeredTypes[idx]._clone_ : NULL;
@@ -59,8 +59,8 @@ funcDelete_t type_getDeleteFunction(type_t type) {
         case TYPE_ARRAY: return (funcDelete_t) Array_delete;
         case TYPE_BIT_ARRAY: return (funcDelete_t) BitArray_delete;
         case TYPE_TUPLE: return (funcDelete_t) Tuple_delete;
-        case TYPE_MAP: return (funcDelete_t) Map_delete;
-        case TYPE_SET: return (funcDelete_t) Set_delete;
+        case TYPE_HASH_MAP: return (funcDelete_t) HashMap_delete;
+        case TYPE_HASH_SET: return (funcDelete_t) HashSet_delete;
         default: {
             int32_t idx = (int32_t) type - TYPE_ARBITRARY - 1;
             return (idx >= 0 && idx < registeredTypes_size) ? registeredTypes[idx]._delete_ : NULL;
@@ -85,8 +85,8 @@ funcCompare_t type_getCompareFunction(type_t type) {
         case TYPE_ARRAY: return (funcCompare_t) Array_compare;
         case TYPE_BIT_ARRAY: return (funcCompare_t) BitArray_compare;
         case TYPE_TUPLE: return (funcCompare_t) Tuple_compare;
-        case TYPE_MAP: return (funcCompare_t) Map_compare;
-        case TYPE_SET: return (funcCompare_t) Set_compare;
+        case TYPE_HASH_MAP: return (funcCompare_t) HashMap_compare;
+        case TYPE_HASH_SET: return (funcCompare_t) HashSet_compare;
         case TYPE_ARBITRARY: return (funcCompare_t) compare_pointer;
         default: {
             int32_t idx = (int32_t) type - TYPE_ARBITRARY - 1;

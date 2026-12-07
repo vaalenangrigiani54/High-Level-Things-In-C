@@ -62,8 +62,8 @@ static void stress(T_FUNC_HASH hash, int64_t amount) {
     }
 
     int64_t sum = 0, count = 0, expected = 0;
-    for (hashIter_t i = HashIter_begin(table); HashIter_hasNext(i); HashIter_next(i)) {
-        sum += HashIter_get_(i, int64_t);
+    for (HashTableIter* i = HashTableIter_begin(table); HashTableIter_hasNext(i); HashTableIter_next(i)) {
+        sum += HashTableIter_get_(i, int64_t);
         count++;
     }
 
@@ -102,7 +102,7 @@ static void test_clearAndShallowElements(void) {
     HashTable_clear(table);
     CHECK(HashTable_size(table) == 0);
     CHECK(HashTable_getRandom(table) == NULL);
-    CHECK(!HashIter_hasNext(HashIter_begin(table)));
+    CHECK(!HashTableIter_hasNext(HashTableIter_begin(table)));
 
     // Shallow elements are not freed
     CHECK(values[0] == 1 && values[2] == 3);
@@ -116,7 +116,7 @@ static void test_nullArguments(void) {
     CHECK(!HashTable_add(NULL, &n));
     CHECK(HashTable_get(NULL, &n) == NULL);
     CHECK(HashTable_size(NULL) == 0);
-    CHECK(HashIter_begin(NULL) == NULL);
+    CHECK(HashTableIter_begin(NULL) == NULL);
 }
 
 

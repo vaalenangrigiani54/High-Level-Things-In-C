@@ -574,7 +574,7 @@ T_LIST* List_shuffle(T_LIST* self, bool cloneList) {
 
 
 // The iterator is internal state, not content: that's why a const list can be iterated
-listIterator_t ListIter_begin(const T_LIST* associated) {
+ListIter* ListIter_begin(const T_LIST* associated) {
     if (associated == NULL) return NULL;
 
     T_LIST* list = (T_LIST*) associated;
@@ -585,7 +585,7 @@ listIterator_t ListIter_begin(const T_LIST* associated) {
 }
 
 
-listIterator_t ListIter_end(const T_LIST* associated) {
+ListIter* ListIter_end(const T_LIST* associated) {
     if (associated == NULL) return NULL;
 
     T_LIST* list = (T_LIST*) associated;
@@ -596,7 +596,7 @@ listIterator_t ListIter_end(const T_LIST* associated) {
 }
 
 
-bool ListIter_next(listIterator_t self) {
+bool ListIter_next(ListIter* self) {
     if (!ListIter_hasNext(self)) return false;
 
     self->node = self->node->next;
@@ -606,7 +606,7 @@ bool ListIter_next(listIterator_t self) {
 }
 
 
-bool ListIter_back(listIterator_t self) {
+bool ListIter_back(ListIter* self) {
     if (!ListIter_hasNext(self)) return false;
 
     self->node = self->node->prev;
@@ -616,16 +616,16 @@ bool ListIter_back(listIterator_t self) {
 }
 
 
-bool ListIter_hasNext(const listIterator_t self) {
+bool ListIter_hasNext(const ListIter* self) {
     return (self != NULL && self->node != NULL);
 }
 
 
-__ptr_t ListIter_get(const listIterator_t self) {
+__ptr_t ListIter_get(const ListIter* self) {
     return (self == NULL || self->node == NULL) ? NULL : self->node->element;
 }
 
 
-size_t ListIter_getPos(const listIterator_t self) {
+size_t ListIter_getPos(const ListIter* self) {
     return (self == NULL) ? 0 : self->pos;
 }

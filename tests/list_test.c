@@ -41,7 +41,7 @@ static void test_iterators(void) {
 
     int64_t sum = 0;
     size_t count = 0;
-    for (listIterator_t i = ListIter_begin(list); ListIter_hasNext(i); ListIter_next(i)) {
+    for (ListIter* i = ListIter_begin(list); ListIter_hasNext(i); ListIter_next(i)) {
         CHECK(ListIter_getPos(i) == count);
         sum += *(int64_t*) ListIter_get(i);
         count++;
@@ -50,7 +50,7 @@ static void test_iterators(void) {
     CHECK(count == 100 && sum == 4950);
 
     count = 0;
-    for (listIterator_t i = ListIter_end(list); ListIter_hasNext(i); ListIter_back(i))
+    for (ListIter* i = ListIter_end(list); ListIter_hasNext(i); ListIter_back(i))
         count++;
 
     CHECK(count == 100);
@@ -118,14 +118,14 @@ static bool isSortedAndLinked(const T_LIST* list, int64_t first, int64_t step) {
     int64_t expected = first;
     size_t count = 0;
 
-    for (listIterator_t i = ListIter_begin(list); ListIter_hasNext(i); ListIter_next(i)) {
+    for (ListIter* i = ListIter_begin(list); ListIter_hasNext(i); ListIter_next(i)) {
         if (*(int64_t*) ListIter_get(i) != expected) return false;
         expected += step;
         count++;
     }
 
     // Backwards too: 'prev' links must be right
-    for (listIterator_t i = ListIter_end(list); ListIter_hasNext(i); ListIter_back(i)) {
+    for (ListIter* i = ListIter_end(list); ListIter_hasNext(i); ListIter_back(i)) {
         expected -= step;
         if (*(int64_t*) ListIter_get(i) != expected) return false;
     }

@@ -6,7 +6,7 @@
 #include <comparators.h>
 #include <hash.h>
 
-typedef struct __hashTableIter__* hashIter_t;
+typedef struct __hashTableIter__ HashTableIter;
 
 
 /*===================================================================================================*/
@@ -43,16 +43,16 @@ __ptr_t HashTable_remove(T_HASH_TABLE* self, const __ptr_t element, bool deleteO
 /*---------------------------------------- ITERATOR FUNCTIONS ----------------------------------------*/
 /*====================================================================================================*/
 
-hashIter_t HashIter_begin(const T_HASH_TABLE* associated);
+HashTableIter* HashTableIter_begin(const T_HASH_TABLE* associated);
 
-void HashIter_stop(hashIter_t self);
+void HashTableIter_stop(HashTableIter* self);
 
-bool HashIter_next(hashIter_t self);
+bool HashTableIter_next(HashTableIter* self);
 
-bool HashIter_hasNext(const hashIter_t self);
+bool HashTableIter_hasNext(const HashTableIter* self);
 
-__ptr_t HashIter_get(const hashIter_t self);
-#define HashIter_get_(self, type_cast) *(type_cast*) HashIter_get(self)
+__ptr_t HashTableIter_get(const HashTableIter* self);
+#define HashTableIter_get_(self, type_cast) *(type_cast*) HashTableIter_get(self)
 
 
 #endif // HASH_TABLE_COLLECTION_H

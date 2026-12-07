@@ -1,4 +1,4 @@
-#include <collections/map.h>
+#include <collections/hashMap.h>
 #include <collections/hashTable.h>
 #include <comparators.h>
 
@@ -11,7 +11,7 @@ typedef struct __mapEntry__ {
     bool valueDeepCopied;
 } mapEntry_t;
 
-struct __map__ {
+struct __hashMap__ {
     T_HASH_TABLE* content;
     type_t keyType;
     bool keyDeepCopyMode;
@@ -70,7 +70,7 @@ static void delete_mapEntry(mapEntry_t* entry) {
 }
 
 
-static mapEntry_t* create_mapEntry(const T_MAP* self, __ptr_t key, __ptr_t value, type_t valueType) {
+static mapEntry_t* create_mapEntry(const T_HASH_MAP* self, __ptr_t key, __ptr_t value, type_t valueType) {
     mapEntry_t* entry = calloc(1, sizeof(mapEntry_t));
     if (entry == NULL) return NULL;
 
@@ -107,7 +107,7 @@ static uint64_t hash_mapEntry(const __ptr_t entry) {
 }
 
 
-static mapEntry_t* mapAux_findEntry(const T_MAP* self, const __ptr_t key) {
+static mapEntry_t* mapAux_findEntry(const T_HASH_MAP* self, const __ptr_t key) {
     if (self == NULL || key == NULL) return NULL;
 
     mapEntry_t probe = { .key = (__ptr_t) key, .keyType = self->keyType };
@@ -115,8 +115,8 @@ static mapEntry_t* mapAux_findEntry(const T_MAP* self, const __ptr_t key) {
 }
 
 
-static const mapEntry_t* mapAux_iterEntry(const mapIter_t self) {
-    return HashIter_get((hashIter_t) self);
+static const mapEntry_t* mapAux_iterEntry(const HashMapIter* self) {
+    return HashTableIter_get((HashTableIter*) self);
 }
 
 
@@ -126,11 +126,11 @@ static const mapEntry_t* mapAux_iterEntry(const mapIter_t self) {
 /*====================================================================================================*/
 
 
-T_MAP* Map_new(type_t keyType, size_t initialCapacity) {
+T_HASH_MAP* HashMap_new(type_t keyType, size_t initialCapacity) {
     if (type_getCompareFunction(keyType) == NULL || type_getHashFunction(keyType) == NULL)
         return NULL;
 
-    T_MAP* map = calloc(1, sizeof(T_MAP));
+    T_HASH_MAP* map = calloc(1, sizeof(T_HASH_MAP));
     if (map == NULL) return NULL;
 
     map->content = HashTable_new(initialCapacity, NULL, compare_mapEntry, hash_mapEntry);
@@ -145,21 +145,21 @@ T_MAP* Map_new(type_t keyType, size_t initialCapacity) {
 }
 
 
-T_MAP* Map_clone(const T_MAP* self) {
+T_HASH_MAP* HashMap_clone(const T_HASH_MAP* self) {
     if (self == NULL) return NULL;
 
-    T_MAP* cloned = Map_new(self->keyType, HashTable_size(self->content));
+    T_HASH_MAP* cloned = HashMap_new(self->keyType, HashTable_size(self->content));
     if (cloned == NULL) return NULL;
 
     cloned->keyDeepCopyMode = self->keyDeepCopyMode;
     cloned->valueDeepCopyMode = self->valueDeepCopyMode;
 
-    for (hashIter_t i = HashIter_begin(self->content); HashIter_hasNext(i); HashIter_next(i)) {
-        const mapEntry_t* entry = HashIter_get(i);
+    for (HashTableIter* i = HashTableIter_begin(self->content); HashTableIter_hasNext(i); HashTableIter_next(i)) {
+        const mapEntry_t* entry = HashTableIter_get(i);
 
-        if (!Map_add(cloned, entry->key, entry->value, entry->valueType, NULL)) {
-            HashIter_stop(i);
-            Map_delete(cloned);
+        if (!HashMap_add(cloned, entry->key, entry->value, entry->valueType, NULL)) {
+            HashTableIter_stop(i);
+            HashMap_delete(cloned);
             return NULL;
         }
     }
@@ -168,16 +168,16 @@ T_MAP* Map_clone(const T_MAP* self) {
 }
 
 
-void Map_delete(T_MAP* self) {
+void HashMap_delete(T_HASH_MAP* self) {
     if (self == NULL) return;
 
-    Map_clear(self);
+    HashMap_clear(self);
     HashTable_delete(self->content);
     free(self);
 }
 
 
-int32_t Map_compare(const T_MAP* self, const T_MAP* other) {
+int32_t HashMap_compare(const T_HASH_MAP* self, const T_HASH_MAP* other) {
     if (self == NULL || other == NULL)
         return compare_pointer(self, other);
 
@@ -189,8 +189,8 @@ int32_t Map_compare(const T_MAP* self, const T_MAP* other) {
     if (size1 != size2)
         return (size1 > size2) ? 1 : -1;
 
-    for (hashIter_t i = HashIter_begin(self->content); HashIter_hasNext(i) && diff == 0; HashIter_next(i)) {
-        const mapEntry_t* entry1 = HashIter_get(i);
+    for (HashTableIter* i = HashTableIter_begin(self->content); HashTableIter_hasNext(i) && diff == 0; HashTableIter_next(i)) {
+        const mapEntry_t* entry1 = HashTableIter_get(i);
         const mapEntry_t* entry2 = mapAux_findEntry(other, entry1->key);
 
         if (entry2 == NULL)
@@ -200,14 +200,14 @@ int32_t Map_compare(const T_MAP* self, const T_MAP* other) {
         else
             diff = mapAux_compareValues(entry1->value, entry2->value, entry1->valueType);
 
-        if (diff != 0) HashIter_stop(i);
+        if (diff != 0) HashTableIter_stop(i);
     }
 
     return diff;
 }
 
 
-bool Map_enableKeyDeepCopyMode(T_MAP* self, bool enabled) {
+bool HashMap_enableKeyDeepCopyMode(T_HASH_MAP* self, bool enabled) {
     if (self == NULL) return false;
 
     self->keyDeepCopyMode = enabled;
@@ -215,7 +215,7 @@ bool Map_enableKeyDeepCopyMode(T_MAP* self, bool enabled) {
 }
 
 
-bool Map_enableValueDeepCopyMode(T_MAP* self, bool enabled) {
+bool HashMap_enableValueDeepCopyMode(T_HASH_MAP* self, bool enabled) {
     if (self == NULL) return false;
 
     self->valueDeepCopyMode = enabled;
@@ -223,34 +223,34 @@ bool Map_enableValueDeepCopyMode(T_MAP* self, bool enabled) {
 }
 
 
-void Map_clear(T_MAP* self) {
+void HashMap_clear(T_HASH_MAP* self) {
     if (self == NULL) return;
 
     // The table doesn't own the entries, so they are deleted here
-    for (hashIter_t i = HashIter_begin(self->content); HashIter_hasNext(i); HashIter_next(i))
-        delete_mapEntry(HashIter_get(i));
+    for (HashTableIter* i = HashTableIter_begin(self->content); HashTableIter_hasNext(i); HashTableIter_next(i))
+        delete_mapEntry(HashTableIter_get(i));
 
     HashTable_clear(self->content);
 }
 
 
-size_t Map_size(const T_MAP* self) {
+size_t HashMap_size(const T_HASH_MAP* self) {
     return (self == NULL) ? 0 : HashTable_size(self->content);
 }
 
 
-type_t Map_keyType(const T_MAP* self) {
+type_t HashMap_keyType(const T_HASH_MAP* self) {
     return (self == NULL) ? TYPE_ARBITRARY : self->keyType;
 }
 
 
-type_t Map_valueType(const T_MAP* self, const __ptr_t key) {
+type_t HashMap_valueType(const T_HASH_MAP* self, const __ptr_t key) {
     const mapEntry_t* entry = mapAux_findEntry(self, key);
     return (entry == NULL) ? TYPE_ARBITRARY : entry->valueType;
 }
 
 
-bool Map_add(T_MAP* self, __ptr_t key, __ptr_t value, type_t valueType, __ptr_t* oldValue) {
+bool HashMap_add(T_HASH_MAP* self, __ptr_t key, __ptr_t value, type_t valueType, __ptr_t* oldValue) {
     if (self == NULL || key == NULL) return false;
 
     mapEntry_t* entry = mapAux_findEntry(self, key);
@@ -285,13 +285,13 @@ bool Map_add(T_MAP* self, __ptr_t key, __ptr_t value, type_t valueType, __ptr_t*
 }
 
 
-__ptr_t Map_get(const T_MAP* self, const __ptr_t key) {
+__ptr_t HashMap_get(const T_HASH_MAP* self, const __ptr_t key) {
     const mapEntry_t* entry = mapAux_findEntry(self, key);
     return (entry == NULL) ? NULL : entry->value;
 }
 
 
-bool Map_remove(T_MAP* self, const __ptr_t key, __ptr_t* removed) {
+bool HashMap_remove(T_HASH_MAP* self, const __ptr_t key, __ptr_t* removed) {
     if (self == NULL || key == NULL) return false;
 
     mapEntry_t probe = { .key = (__ptr_t) key, .keyType = self->keyType };
@@ -309,44 +309,44 @@ bool Map_remove(T_MAP* self, const __ptr_t key, __ptr_t* removed) {
 }
 
 
-bool Map_contains(const T_MAP* self, const __ptr_t key) {
+bool HashMap_contains(const T_HASH_MAP* self, const __ptr_t key) {
     return mapAux_findEntry(self, key) != NULL;
 }
 
 
-mapIter_t MapIter_begin(const T_MAP* associated) {
-    return (associated == NULL) ? NULL : (mapIter_t) HashIter_begin(associated->content);
+HashMapIter* HashMapIter_begin(const T_HASH_MAP* associated) {
+    return (associated == NULL) ? NULL : (HashMapIter*) HashTableIter_begin(associated->content);
 }
 
 
-void MapIter_stop(mapIter_t self) {
-    HashIter_stop((hashIter_t) self);
+void HashMapIter_stop(HashMapIter* self) {
+    HashTableIter_stop((HashTableIter*) self);
 }
 
 
-bool MapIter_next(mapIter_t self) {
-    return HashIter_next((hashIter_t) self);
+bool HashMapIter_next(HashMapIter* self) {
+    return HashTableIter_next((HashTableIter*) self);
 }
 
 
-bool MapIter_hasNext(const mapIter_t self) {
-    return HashIter_hasNext((const hashIter_t) self);
+bool HashMapIter_hasNext(const HashMapIter* self) {
+    return HashTableIter_hasNext((const HashTableIter*) self);
 }
 
 
-const __ptr_t MapIter_getKey(const mapIter_t self) {
+const __ptr_t HashMapIter_getKey(const HashMapIter* self) {
     const mapEntry_t* entry = mapAux_iterEntry(self);
     return (entry == NULL) ? NULL : entry->key;
 }
 
 
-__ptr_t MapIter_getValue(const mapIter_t self) {
+__ptr_t HashMapIter_getValue(const HashMapIter* self) {
     const mapEntry_t* entry = mapAux_iterEntry(self);
     return (entry == NULL) ? NULL : entry->value;
 }
 
 
-type_t MapIter_getValueType(const mapIter_t self) {
+type_t HashMapIter_getValueType(const HashMapIter* self) {
     const mapEntry_t* entry = mapAux_iterEntry(self);
     return (entry == NULL) ? TYPE_ARBITRARY : entry->valueType;
 }

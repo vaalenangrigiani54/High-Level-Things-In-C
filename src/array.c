@@ -108,7 +108,7 @@ T_ARRAY* Array_newFromLinkedList(const T_LIST* list) {
     if (array == NULL) return NULL;
 
     array->deepCopyMode = List_deepCopyMode(list);
-    listIterator_t i = ListIter_begin(list);
+    ListIter* i = ListIter_begin(list);
 
     while (ListIter_hasNext(i)) {
         __ptr_t element = ListIter_get(i);

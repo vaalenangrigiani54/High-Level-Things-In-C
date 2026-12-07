@@ -8,8 +8,8 @@ What if you want to use C for almost everything? :)
   - List (array and double-linked).
   - Bit array (1 bit per element instead of 8).
   - Tuple.
-  - Map (implemented with a hash table).
-  - Set (implemented with a hash table).
+  - HashMap.
+  - HashSet.
 - String as abstract type.
 - More I/O features:
   - Setting up things before main and tearing down after main.
@@ -26,7 +26,7 @@ What if you want to use C for almost everything? :)
 ./dock test     # Runs 'make check' inside a temporary container
 ```
 
-`include/` and `src/` are mounted read-only in `/usr/local/include` and `/usr/local/src`, so `#include <collections/set.h>` works everywhere. Inside the container:
+`include/` and `src/` are mounted read-only in `/usr/local/include` and `/usr/local/src`, so `#include <collections/hashSet.h>` works everywhere. Inside the container:
 
 ```bash
 gcc2 main.c -o main     # Compiles main.c with the whole library and the strict flags

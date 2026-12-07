@@ -35,7 +35,7 @@ struct __hashTable__ {
     size_t leafNodeCount;
     size_t size;
     size_t removedCount;
-    hashIter_t iter;
+    HashTableIter* iter;
     T_FUNC_DELETE deleteElement;
     T_FUNC_COMPARE cmpElement;
     T_FUNC_HASH hashElement;
@@ -369,7 +369,7 @@ void HashTable_clear(T_HASH_TABLE* self) {
     if (self == NULL) return;
 
     hashTableAux_takeOutAllElements(self, NULL, NULL);
-    HashIter_stop(self->iter);
+    HashTableIter_stop(self->iter);
 }
 
 
@@ -471,10 +471,10 @@ __ptr_t HashTable_remove(T_HASH_TABLE* self, const __ptr_t element, bool deleteO
 }
 
 
-hashIter_t HashIter_begin(const T_HASH_TABLE* associated) {
+HashTableIter* HashTableIter_begin(const T_HASH_TABLE* associated) {
     if (associated == NULL) return NULL;
 
-    hashIter_t iter = associated->iter;
+    HashTableIter* iter = associated->iter;
     iter->table = associated;
     iter->visited = 0;
     iter->active = (associated->size > 0);
@@ -483,7 +483,7 @@ hashIter_t HashIter_begin(const T_HASH_TABLE* associated) {
 }
 
 
-void HashIter_stop(hashIter_t self) {
+void HashTableIter_stop(HashTableIter* self) {
     if (self == NULL) return;
 
     self->active = false;
@@ -492,12 +492,12 @@ void HashIter_stop(hashIter_t self) {
 }
 
 
-bool HashIter_next(hashIter_t self) {
-    if (!HashIter_hasNext(self)) return false;
+bool HashTableIter_next(HashTableIter* self) {
+    if (!HashTableIter_hasNext(self)) return false;
 
     self->visited++;
     if (self->visited >= self->table->size)
-        HashIter_stop(self);
+        HashTableIter_stop(self);
     else
         self->globalIdx = hashTableAux_findOccupiedFrom(self->table, self->globalIdx + 1);
 
@@ -505,11 +505,11 @@ bool HashIter_next(hashIter_t self) {
 }
 
 
-bool HashIter_hasNext(const hashIter_t self) {
+bool HashTableIter_hasNext(const HashTableIter* self) {
     return (self != NULL && self->active);
 }
 
 
-__ptr_t HashIter_get(const hashIter_t self) {
-    return (!HashIter_hasNext(self)) ? NULL : hashTableAux_elementAt(self->table, self->globalIdx);
+__ptr_t HashTableIter_get(const HashTableIter* self) {
+    return (!HashTableIter_hasNext(self)) ? NULL : hashTableAux_elementAt(self->table, self->globalIdx);
 }
