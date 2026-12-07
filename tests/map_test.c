@@ -5,13 +5,13 @@
 
 
 static T_MAP* squares(int64_t amount) {
-    T_MAP* map = new_map(TYPE_INT64, 0);
+    T_MAP* map = Map_new(TYPE_INT64, 0);
     if (map == NULL) return NULL;
 
-    map_enableValueDeepCopyMode(map, true);
+    Map_enableValueDeepCopyMode(map, true);
     for (int64_t key = 0; key < amount; key++) {
         int64_t value = key * key;
-        map_add(map, &key, &value, TYPE_INT64, NULL);
+        Map_add(map, &key, &value, TYPE_INT64, NULL);
     }
 
     return map;
@@ -21,26 +21,26 @@ static T_MAP* squares(int64_t amount) {
 static void test_addGetRemove(void) {
     T_MAP* map = squares(3000);
     REQUIRE(map != NULL);
-    CHECK(map_size(map) == 3000);
+    CHECK(Map_size(map) == 3000);
 
     for (int64_t key = 0; key < 3000; key++) {
-        CHECK(map_get_(map, &key, int64_t) == key * key);
-        CHECK(map_valueType(map, &key) == TYPE_INT64);
+        CHECK(Map_get_(map, &key, int64_t) == key * key);
+        CHECK(Map_valueType(map, &key) == TYPE_INT64);
     }
 
     for (int64_t key = 0; key < 3000; key += 2)
-        CHECK(map_remove(map, &key, NULL));
+        CHECK(Map_remove(map, &key, NULL));
 
     int64_t key = 1;
     __ptr_t removed = NULL;
-    CHECK(map_remove(map, &key, &removed) && *(int64_t*) removed == 1);
+    CHECK(Map_remove(map, &key, &removed) && *(int64_t*) removed == 1);
     free(removed);
 
-    CHECK(!map_remove(map, &key, NULL) && !map_contains(map, &key));
-    CHECK(map_size(map) == 1499);
-    CHECK(map_get(map, &key) == NULL && map_valueType(map, &key) == TYPE_ARBITRARY);
+    CHECK(!Map_remove(map, &key, NULL) && !Map_contains(map, &key));
+    CHECK(Map_size(map) == 1499);
+    CHECK(Map_get(map, &key) == NULL && Map_valueType(map, &key) == TYPE_ARBITRARY);
 
-    delete_map(map);
+    Map_delete(map);
 }
 
 
@@ -51,25 +51,25 @@ static void test_replaceValue(void) {
     // The old value is returned (caller owns it)
     int64_t key = 8, value = -1;
     __ptr_t old = NULL;
-    CHECK(map_add(map, &key, &value, TYPE_INT64, &old));
+    CHECK(Map_add(map, &key, &value, TYPE_INT64, &old));
     CHECK(old != NULL && *(int64_t*) old == 64);
     free(old);
-    CHECK(map_get_(map, &key, int64_t) == -1 && map_size(map) == 10);
+    CHECK(Map_get_(map, &key, int64_t) == -1 && Map_size(map) == 10);
 
     // Another value type (deep copied set)
-    T_SET* set = new_set(TYPE_INT64, 0);
+    T_SET* set = Set_new(TYPE_INT64, 0);
     REQUIRE(set != NULL);
-    set_enableDeepCopyMode(set, true);
+    Set_enableDeepCopyMode(set, true);
     int64_t element = 42;
-    set_add(set, &element);
+    Set_add(set, &element);
 
     key = 7;
-    CHECK(map_add(map, &key, set, TYPE_SET, NULL));
-    CHECK(map_valueType(map, &key) == TYPE_SET);
-    CHECK(map_get(map, &key) != set && set_contains(map_get(map, &key), &element));
+    CHECK(Map_add(map, &key, set, TYPE_SET, NULL));
+    CHECK(Map_valueType(map, &key) == TYPE_SET);
+    CHECK(Map_get(map, &key) != set && Set_contains(Map_get(map, &key), &element));
 
-    delete_set(set);
-    delete_map(map);
+    Set_delete(set);
+    Map_delete(map);
 }
 
 
@@ -78,53 +78,53 @@ static void test_iteration(void) {
     REQUIRE(map != NULL);
 
     size_t count = 0;
-    for (mapIter_t i = mapIter_begin(map); mapIter_hasNext(i); mapIter_next(i)) {
-        int64_t key = mapIter_getKey_(i, int64_t);
-        CHECK(mapIter_getValue_(i, int64_t) == key * key);
-        CHECK(mapIter_getValueType(i) == TYPE_INT64);
+    for (mapIter_t i = MapIter_begin(map); MapIter_hasNext(i); MapIter_next(i)) {
+        int64_t key = MapIter_getKey_(i, int64_t);
+        CHECK(MapIter_getValue_(i, int64_t) == key * key);
+        CHECK(MapIter_getValueType(i) == TYPE_INT64);
         count++;
     }
 
     CHECK(count == 500);
-    delete_map(map);
+    Map_delete(map);
 }
 
 
 static void test_cloneCompareClear(void) {
     T_MAP* map = squares(100);
-    T_MAP* cloned = clone_map(map);
+    T_MAP* cloned = Map_clone(map);
     REQUIRE(map != NULL && cloned != NULL);
-    CHECK(compare_map(map, cloned) == 0);
+    CHECK(Map_compare(map, cloned) == 0);
 
     int64_t key = 5, value = 0;
-    map_add(cloned, &key, &value, TYPE_INT64, NULL);
-    CHECK(compare_map(map, cloned) != 0);
-    CHECK(compare_map(NULL, NULL) == 0);
+    Map_add(cloned, &key, &value, TYPE_INT64, NULL);
+    CHECK(Map_compare(map, cloned) != 0);
+    CHECK(Map_compare(NULL, NULL) == 0);
 
-    map_clear(cloned);
-    CHECK(map_size(cloned) == 0 && !mapIter_hasNext(mapIter_begin(cloned)));
+    Map_clear(cloned);
+    CHECK(Map_size(cloned) == 0 && !MapIter_hasNext(MapIter_begin(cloned)));
 
-    delete_map(map);
-    delete_map(cloned);
+    Map_delete(map);
+    Map_delete(cloned);
 }
 
 
 static void test_stringKeys(void) {
-    T_MAP* map = new_map(TYPE_STRING, 0);
+    T_MAP* map = Map_new(TYPE_STRING, 0);
     REQUIRE(map != NULL);
 
-    T_STRING* name = new_str("Ada");
+    T_STRING* name = String_new("Ada");
     int64_t age = 36;
-    CHECK(map_add(map, name, &age, TYPE_INT64, NULL));
+    CHECK(Map_add(map, name, &age, TYPE_INT64, NULL));
 
     // Keys are deep copied by default: the original can be deleted
-    delete_str(name);
+    String_delete(name);
 
-    T_STRING* search = new_str("Ada");
-    CHECK(map_get(map, search) == &age);    // Values are not deep copied by default
+    T_STRING* search = String_new("Ada");
+    CHECK(Map_get(map, search) == &age);    // Values are not deep copied by default
 
-    delete_str(search);
-    delete_map(map);
+    String_delete(search);
+    Map_delete(map);
 }
 
 

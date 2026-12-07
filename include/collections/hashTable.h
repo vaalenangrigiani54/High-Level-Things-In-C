@@ -13,46 +13,46 @@ typedef struct __hashTableIter__* hashIter_t;
 /*-------------------------------------------- FUNCTIONS --------------------------------------------*/
 /*===================================================================================================*/
 
-T_HASH_TABLE* new_hashTable(size_t initialCapacity, T_FUNC_DELETE deleteElement, T_FUNC_COMPARE cmpElement, T_FUNC_HASH hashElement);
+T_HASH_TABLE* HashTable_new(size_t initialCapacity, T_FUNC_DELETE deleteElement, T_FUNC_COMPARE cmpElement, T_FUNC_HASH hashElement);
 
-// delete_hashTable() declared in <collections/types.h>
+// HashTable_delete() declared in <collections/types.h>
 
-void hashTable_clear(T_HASH_TABLE* table);
+void HashTable_clear(T_HASH_TABLE* self);
 
-size_t hashTable_size(const T_HASH_TABLE* table);
+size_t HashTable_size(const T_HASH_TABLE* self);
 
-bool hashTable_add(T_HASH_TABLE* table, __ptr_t element);
+bool HashTable_add(T_HASH_TABLE* self, __ptr_t element);
 
-bool hashTable_addCopy(T_HASH_TABLE* table, __ptr_t element, T_FUNC_CLONE copyElement);
+bool HashTable_addCopy(T_HASH_TABLE* self, __ptr_t element, T_FUNC_CLONE copyElement);
 
-__ptr_t hashTable_get(const T_HASH_TABLE* table, const __ptr_t element);
-#define hashTable_get_(table, element, type_cast) *(type_cast*) hashTable_get(table, element)
+__ptr_t HashTable_get(const T_HASH_TABLE* self, const __ptr_t element);
+#define HashTable_get_(self, element, type_cast) *(type_cast*) HashTable_get(self, element)
 
-__ptr_t hashTable_getRandom(const T_HASH_TABLE* table);
-#define hashTable_getRandom_(table, type_cast) *(type_cast*) hashTable_getRandom(table)
+__ptr_t HashTable_getRandom(const T_HASH_TABLE* self);
+#define HashTable_getRandom_(self, type_cast) *(type_cast*) HashTable_getRandom(self)
 
-bool hashTable_contains(const T_HASH_TABLE* table, const __ptr_t element);
+bool HashTable_contains(const T_HASH_TABLE* self, const __ptr_t element);
 
-bool hashTable_isDeepCopied(const T_HASH_TABLE* table, const __ptr_t element);
+bool HashTable_isDeepCopied(const T_HASH_TABLE* self, const __ptr_t element);
 
 // Returns the removed element, or NULL if it was not found or it was deleted (deep copied and 'deleteOriginalElement').
-__ptr_t hashTable_remove(T_HASH_TABLE* table, const __ptr_t element, bool deleteOriginalElement);
+__ptr_t HashTable_remove(T_HASH_TABLE* self, const __ptr_t element, bool deleteOriginalElement);
 
 
 /*====================================================================================================*/
 /*---------------------------------------- ITERATOR FUNCTIONS ----------------------------------------*/
 /*====================================================================================================*/
 
-hashIter_t hashIter_begin(const T_HASH_TABLE* associated);
+hashIter_t HashIter_begin(const T_HASH_TABLE* associated);
 
-void hashIter_stop(hashIter_t iter);
+void HashIter_stop(hashIter_t self);
 
-bool hashIter_next(hashIter_t iter);
+bool HashIter_next(hashIter_t self);
 
-bool hashIter_hasNext(const hashIter_t iter);
+bool HashIter_hasNext(const hashIter_t self);
 
-__ptr_t hashIter_get(const hashIter_t iter);
-#define hashIter_get_(iter, type_cast) *(type_cast*) hashIter_get(iter)
+__ptr_t HashIter_get(const hashIter_t self);
+#define HashIter_get_(self, type_cast) *(type_cast*) HashIter_get(self)
 
 
 #endif // HASH_TABLE_COLLECTION_H

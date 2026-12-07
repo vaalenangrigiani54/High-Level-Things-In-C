@@ -26,44 +26,44 @@ static __ptr_t clone_int64_generic(const __ptr_t n) {
 
 
 static void stress(T_FUNC_HASH hash, int64_t amount) {
-    T_HASH_TABLE* table = new_hashTable(0, free, cmp_int64, hash);
+    T_HASH_TABLE* table = HashTable_new(0, free, cmp_int64, hash);
     REQUIRE(table != NULL);
 
     for (int64_t i = 0; i < amount; i++)
-        CHECK(hashTable_addCopy(table, &i, clone_int64_generic));
+        CHECK(HashTable_addCopy(table, &i, clone_int64_generic));
 
     // Duplicates are ignored
     for (int64_t i = 0; i < amount; i++)
-        CHECK(hashTable_addCopy(table, &i, clone_int64_generic));
+        CHECK(HashTable_addCopy(table, &i, clone_int64_generic));
 
-    CHECK(hashTable_size(table) == (size_t) amount);
+    CHECK(HashTable_size(table) == (size_t) amount);
 
     for (int64_t i = 0; i < amount; i++)
-        CHECK(hashTable_get_(table, &i, int64_t) == i);
+        CHECK(HashTable_get_(table, &i, int64_t) == i);
 
     for (int64_t i = 0; i < amount; i += 2)
-        CHECK(hashTable_remove(table, &i, true) == NULL);
+        CHECK(HashTable_remove(table, &i, true) == NULL);
 
-    CHECK(hashTable_size(table) == (size_t) (amount / 2));
+    CHECK(HashTable_size(table) == (size_t) (amount / 2));
 
     for (int64_t i = 0; i < amount; i++)
-        CHECK(hashTable_contains(table, &i) == (i % 2 == 1));
+        CHECK(HashTable_contains(table, &i) == (i % 2 == 1));
 
     // Add/remove cycles: lots of removed marks
     for (int round = 0; round < 5; round++) {
         for (int64_t i = 0; i < amount; i += 2)
-            CHECK(hashTable_addCopy(table, &i, clone_int64_generic));
+            CHECK(HashTable_addCopy(table, &i, clone_int64_generic));
 
         for (int64_t i = 0; i < amount; i += 2) {
-            int64_t* removed = hashTable_remove(table, &i, false);
+            int64_t* removed = HashTable_remove(table, &i, false);
             CHECK(removed != NULL && *removed == i);
             free(removed);
         }
     }
 
     int64_t sum = 0, count = 0, expected = 0;
-    for (hashIter_t i = hashIter_begin(table); hashIter_hasNext(i); hashIter_next(i)) {
-        sum += hashIter_get_(i, int64_t);
+    for (hashIter_t i = HashIter_begin(table); HashIter_hasNext(i); HashIter_next(i)) {
+        sum += HashIter_get_(i, int64_t);
         count++;
     }
 
@@ -72,9 +72,9 @@ static void stress(T_FUNC_HASH hash, int64_t amount) {
 
     CHECK(count == amount / 2);
     CHECK(sum == expected);
-    CHECK(hashTable_getRandom(table) != NULL);
+    CHECK(HashTable_getRandom(table) != NULL);
 
-    delete_hashTable(table);
+    HashTable_delete(table);
 }
 
 
@@ -89,34 +89,34 @@ static void test_stressCollisions(void) {
 
 
 static void test_clearAndShallowElements(void) {
-    T_HASH_TABLE* table = new_hashTable(5000, free, cmp_int64, hash_spread);
+    T_HASH_TABLE* table = HashTable_new(5000, free, cmp_int64, hash_spread);
     REQUIRE(table != NULL);
 
     int64_t values[3] = { 1, 2, 3 };
     for (size_t i = 0; i < 3; i++)
-        CHECK(hashTable_add(table, values + i));
+        CHECK(HashTable_add(table, values + i));
 
-    CHECK(!hashTable_isDeepCopied(table, values));
-    CHECK(hashTable_get(table, values + 1) == values + 1);
+    CHECK(!HashTable_isDeepCopied(table, values));
+    CHECK(HashTable_get(table, values + 1) == values + 1);
 
-    hashTable_clear(table);
-    CHECK(hashTable_size(table) == 0);
-    CHECK(hashTable_getRandom(table) == NULL);
-    CHECK(!hashIter_hasNext(hashIter_begin(table)));
+    HashTable_clear(table);
+    CHECK(HashTable_size(table) == 0);
+    CHECK(HashTable_getRandom(table) == NULL);
+    CHECK(!HashIter_hasNext(HashIter_begin(table)));
 
     // Shallow elements are not freed
     CHECK(values[0] == 1 && values[2] == 3);
-    delete_hashTable(table);
+    HashTable_delete(table);
 }
 
 
 static void test_nullArguments(void) {
     int64_t n = 1;
-    CHECK(new_hashTable(0, NULL, NULL, hash_spread) == NULL);
-    CHECK(!hashTable_add(NULL, &n));
-    CHECK(hashTable_get(NULL, &n) == NULL);
-    CHECK(hashTable_size(NULL) == 0);
-    CHECK(hashIter_begin(NULL) == NULL);
+    CHECK(HashTable_new(0, NULL, NULL, hash_spread) == NULL);
+    CHECK(!HashTable_add(NULL, &n));
+    CHECK(HashTable_get(NULL, &n) == NULL);
+    CHECK(HashTable_size(NULL) == 0);
+    CHECK(HashIter_begin(NULL) == NULL);
 }
 
 

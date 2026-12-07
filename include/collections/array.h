@@ -9,74 +9,74 @@
 /*----------------------------------------- BASIC FUNCTIONS -----------------------------------------*/
 /*===================================================================================================*/
 
-T_ARRAY* new_array(type_t type, size_t initialCapacity);
+T_ARRAY* Array_new(type_t type, size_t initialCapacity);
 
-T_ARRAY* new_array_fromLinkedList(const T_LIST* list);
+T_ARRAY* Array_newFromLinkedList(const T_LIST* list);
 
-T_ARRAY* new_array_fromTuple(const T_TUPLE* tuple);
+T_ARRAY* Array_newFromTuple(const T_TUPLE* tuple);
 
-// clone_array(), delete_array() and compare_array() declared in <collections/types.h>
+// Array_clone(), Array_delete() and Array_compare() declared in <collections/types.h>
 
-bool array_enableDeepCopyMode(T_ARRAY* array, bool enabled);
+bool Array_enableDeepCopyMode(T_ARRAY* self, bool enabled);
 
-bool array_deepCopyMode(const T_ARRAY* array);
+bool Array_deepCopyMode(const T_ARRAY* self);
 
-bool array_markElementAsDeepCopied(T_ARRAY* array, size_t pos, bool deepCopied);
+bool Array_markElementAsDeepCopied(T_ARRAY* self, size_t pos, bool deepCopied);
 
-void array_clear(T_ARRAY* array);
+void Array_clear(T_ARRAY* self);
 
-size_t array_size(const T_ARRAY* array);
+size_t Array_size(const T_ARRAY* self);
 
-type_t array_type(const T_ARRAY* array);
+type_t Array_type(const T_ARRAY* self);
 
-bool array_add(T_ARRAY* array, __ptr_t element, size_t pos);
+bool Array_add(T_ARRAY* self, __ptr_t element, size_t pos);
 
-bool array_addFirst(T_ARRAY* array, __ptr_t element);
+bool Array_addFirst(T_ARRAY* self, __ptr_t element);
 
-bool array_addLast(T_ARRAY* array, __ptr_t element);
+bool Array_addLast(T_ARRAY* self, __ptr_t element);
 
-__ptr_t array_get(const T_ARRAY* array, size_t pos);
-#define array_get_(array, pos, type_cast) *(type_cast*) array_get(array, pos)
+__ptr_t Array_get(const T_ARRAY* self, size_t pos);
+#define Array_get_(self, pos, type_cast) *(type_cast*) Array_get(self, pos)
 
-__ptr_t array_getFirst(const T_ARRAY* array);
-#define array_getFirst_(array, type_cast) *(type_cast*) array_getFirst(array)
+__ptr_t Array_getFirst(const T_ARRAY* self);
+#define Array_getFirst_(self, type_cast) *(type_cast*) Array_getFirst(self)
 
-__ptr_t array_getLast(const T_ARRAY* array);
-#define array_getLast_(array, type_cast) *(type_cast*) array_getLast(array)
+__ptr_t Array_getLast(const T_ARRAY* self);
+#define Array_getLast_(self, type_cast) *(type_cast*) Array_getLast(self)
 
-__ptr_t array_getRandom(const T_ARRAY* array);
-#define array_getRandom_(array, type_cast) *(type_cast*) array_getRandom(array)
+__ptr_t Array_getRandom(const T_ARRAY* self);
+#define Array_getRandom_(self, type_cast) *(type_cast*) Array_getRandom(self)
 
-__ptr_t array_remove(T_ARRAY* array, size_t pos);
-#define array_remove_(array, pos, type_cast) *(type_cast*) array_remove(array, pos)
+__ptr_t Array_remove(T_ARRAY* self, size_t pos);
+#define Array_remove_(self, pos, type_cast) *(type_cast*) Array_remove(self, pos)
 
-__ptr_t array_removeFirst(T_ARRAY* array);
-#define array_removeFirst_(array, type_cast) *(type_cast*) array_removeFirst(array)
+__ptr_t Array_removeFirst(T_ARRAY* self);
+#define Array_removeFirst_(self, type_cast) *(type_cast*) Array_removeFirst(self)
 
-__ptr_t array_removeLast(T_ARRAY* array);
-#define array_removeLast_(array, type_cast) *(type_cast*) array_removeLast(array)
+__ptr_t Array_removeLast(T_ARRAY* self);
+#define Array_removeLast_(self, type_cast) *(type_cast*) Array_removeLast(self)
 
 
 /*===================================================================================================*/
 /*----------------------------------------- EXTRA UTILITIES -----------------------------------------*/
 /*===================================================================================================*/
 
-__ptr_t array_find(const T_ARRAY* array, T_FUNC_COMPARE cmp, const __ptr_t criteria, size_t* pos);
-#define array_find_(array, cmp, criteria, pos, type_cast) *(type_cast*) array_find(array, (T_FUNC_COMPARE) cmp, criteria, pos)
+__ptr_t Array_find(const T_ARRAY* self, T_FUNC_COMPARE cmp, const __ptr_t criteria, size_t* pos);
+#define Array_find_(self, cmp, criteria, pos, type_cast) *(type_cast*) Array_find(self, (T_FUNC_COMPARE) cmp, criteria, pos)
 
-int64_t array_sum(const T_ARRAY* array, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t arg);
+int64_t Array_sum(const T_ARRAY* self, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t arg);
 
-T_ARRAY* array_filter(const T_ARRAY* array, bool (*filter)(__ptr_t, __ptr_t), __ptr_t arg);
+T_ARRAY* Array_filter(const T_ARRAY* self, bool (*filter)(__ptr_t, __ptr_t), __ptr_t arg);
 
-T_ARRAY* array_extend(T_ARRAY* array, const T_ARRAY* newElements, bool cloneArray);
+T_ARRAY* Array_extend(T_ARRAY* self, const T_ARRAY* newElements, bool cloneArray);
 
-T_ARRAY* array_reverse(T_ARRAY* array, bool cloneArray);
+T_ARRAY* Array_reverse(T_ARRAY* self, bool cloneArray);
 
-T_ARRAY* array_sort(T_ARRAY* array, bool cloneArray);
+T_ARRAY* Array_sort(T_ARRAY* self, bool cloneArray);
 
-T_ARRAY* array_sortByKey(T_ARRAY* array, T_FUNC_COMPARE cmp, bool cloneArray);
+T_ARRAY* Array_sortByKey(T_ARRAY* self, T_FUNC_COMPARE cmp, bool cloneArray);
 
-T_ARRAY* array_shuffle(T_ARRAY* array, bool cloneArray);
+T_ARRAY* Array_shuffle(T_ARRAY* self, bool cloneArray);
 
 
 #endif // ARRAY_COLLECTION_H

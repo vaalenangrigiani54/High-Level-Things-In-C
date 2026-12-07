@@ -11,54 +11,54 @@ typedef struct __mapIter__* mapIter_t;
 /*-------------------------------------------- FUNCTIONS --------------------------------------------*/
 /*===================================================================================================*/
 
-T_MAP* new_map(type_t keyType, size_t initialCapacity);
+T_MAP* Map_new(type_t keyType, size_t initialCapacity);
 
-// clone_map(), delete_map(), and compare_map() declared in <collections/types.h>
+// Map_clone(), Map_delete(), and Map_compare() declared in <collections/types.h>
 
 // Keys are deep copied by default. Values are not.
-bool map_enableKeyDeepCopyMode(T_MAP* map, bool enabled);
+bool Map_enableKeyDeepCopyMode(T_MAP* self, bool enabled);
 
-bool map_enableValueDeepCopyMode(T_MAP* map, bool enabled);
+bool Map_enableValueDeepCopyMode(T_MAP* self, bool enabled);
 
-void map_clear(T_MAP* map);
+void Map_clear(T_MAP* self);
 
-size_t map_size(const T_MAP* map);
+size_t Map_size(const T_MAP* self);
 
-type_t map_keyType(const T_MAP* map);
+type_t Map_keyType(const T_MAP* self);
 
-type_t map_valueType(const T_MAP* map, const __ptr_t key);
+type_t Map_valueType(const T_MAP* self, const __ptr_t key);
 
 // If the key exists, its value is replaced. The old one is returned in '*oldValue' (caller owns it) or deleted if NULL.
-bool map_add(T_MAP* map, __ptr_t key, __ptr_t value, type_t valueType, __ptr_t* oldValue);
+bool Map_add(T_MAP* self, __ptr_t key, __ptr_t value, type_t valueType, __ptr_t* oldValue);
 
-__ptr_t map_get(const T_MAP* map, const __ptr_t key);
-#define map_get_(map, key, type_cast) *(type_cast*) map_get(map, key)
+__ptr_t Map_get(const T_MAP* self, const __ptr_t key);
+#define Map_get_(self, key, type_cast) *(type_cast*) Map_get(self, key)
 
 // The value is returned in '*removed' (caller owns it) or deleted if NULL.
-bool map_remove(T_MAP* map, const __ptr_t key, __ptr_t* removed);
+bool Map_remove(T_MAP* self, const __ptr_t key, __ptr_t* removed);
 
-bool map_contains(const T_MAP* map, const __ptr_t key);
+bool Map_contains(const T_MAP* self, const __ptr_t key);
 
 
 /*====================================================================================================*/
 /*---------------------------------------- ITERATOR FUNCTIONS ----------------------------------------*/
 /*====================================================================================================*/
 
-mapIter_t mapIter_begin(const T_MAP* associated);
+mapIter_t MapIter_begin(const T_MAP* associated);
 
-void mapIter_stop(mapIter_t iter);
+void MapIter_stop(mapIter_t self);
 
-bool mapIter_next(mapIter_t iter);
+bool MapIter_next(mapIter_t self);
 
-bool mapIter_hasNext(const mapIter_t iter);
+bool MapIter_hasNext(const mapIter_t self);
 
-const __ptr_t mapIter_getKey(const mapIter_t iter);
-#define mapIter_getKey_(iter, type_cast) *(type_cast*) mapIter_getKey(iter)
+const __ptr_t MapIter_getKey(const mapIter_t self);
+#define MapIter_getKey_(self, type_cast) *(type_cast*) MapIter_getKey(self)
 
-__ptr_t mapIter_getValue(const mapIter_t iter);
-#define mapIter_getValue_(iter, type_cast) *(type_cast*) mapIter_getValue(iter)
+__ptr_t MapIter_getValue(const mapIter_t self);
+#define MapIter_getValue_(self, type_cast) *(type_cast*) MapIter_getValue(self)
 
-type_t mapIter_getValueType(const mapIter_t iter);
+type_t MapIter_getValueType(const mapIter_t self);
 
 
 #endif // MAP_COLLECTION_H

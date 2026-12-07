@@ -40,14 +40,14 @@ T_TUPLE* tupleAux_alloc(size_t size, type_t type, bool deepCopiedElements) {
 }
 
 
-bool tupleAux_setElementAtPos(T_TUPLE* tuple, __ptr_t element, size_t pos, T_FUNC_CLONE clone) {
-    if (clone != NULL && element != NULL && tuple->deepCopiedElements) {
+bool tupleAux_setElementAtPos(T_TUPLE* self, __ptr_t element, size_t pos, T_FUNC_CLONE clone) {
+    if (clone != NULL && element != NULL && self->deepCopiedElements) {
         element = clone(element);
         if (element == NULL)
             return false;
     }
 
-    tuple->content[pos] = element;
+    self->content[pos] = element;
     return true;
 }
 
@@ -58,7 +58,7 @@ bool tupleAux_setElementAtPos(T_TUPLE* tuple, __ptr_t element, size_t pos, T_FUN
 /*====================================================================================================*/
 
 
-T_TUPLE* new_tuple(size_t size, bool cloneElements, type_t type, ...) {
+T_TUPLE* Tuple_new(size_t size, bool cloneElements, type_t type, ...) {
     T_TUPLE* tuple = tupleAux_alloc(size, type, cloneElements);
     if (tuple == NULL) return NULL;
 
@@ -68,7 +68,7 @@ T_TUPLE* new_tuple(size_t size, bool cloneElements, type_t type, ...) {
 
     for (size_t i = 0; i < size; i++) {
         if (!tupleAux_setElementAtPos(tuple, va_arg(elements, __ptr_t), i, clone)) {
-            delete_tuple(tuple);
+            Tuple_delete(tuple);
             return NULL;
         }
     }
@@ -78,18 +78,18 @@ T_TUPLE* new_tuple(size_t size, bool cloneElements, type_t type, ...) {
 }
 
 
-T_TUPLE* new_tuple_fromArray(const T_ARRAY* array) {
+T_TUPLE* Tuple_newFromArray(const T_ARRAY* array) {
     if (array == NULL) return NULL;
 
-    T_TUPLE* tuple = tupleAux_alloc(array_size(array), array_type(array), array_deepCopyMode(array));
+    T_TUPLE* tuple = tupleAux_alloc(Array_size(array), Array_type(array), Array_deepCopyMode(array));
     if (tuple == NULL) return NULL;
 
     tuple->deepCopyMode = tuple->deepCopiedElements;
     T_FUNC_CLONE clone = type_getCloneFunction(tuple->type);
 
     for (size_t i = 0; i < tuple->size; i++) {
-        if (!tupleAux_setElementAtPos(tuple, array_get(array, i), i, clone)) {
-            delete_tuple(tuple);
+        if (!tupleAux_setElementAtPos(tuple, Array_get(array, i), i, clone)) {
+            Tuple_delete(tuple);
             return NULL;
         }
     }
@@ -98,45 +98,45 @@ T_TUPLE* new_tuple_fromArray(const T_ARRAY* array) {
 }
 
 
-T_TUPLE* new_tuple_fromLinkedList(const T_LIST* list) {
+T_TUPLE* Tuple_newFromLinkedList(const T_LIST* list) {
     if (list == NULL) return NULL;
 
-    T_TUPLE* tuple = tupleAux_alloc(list_size(list), list_type(list), list_deepCopyMode(list));
+    T_TUPLE* tuple = tupleAux_alloc(List_size(list), List_type(list), List_deepCopyMode(list));
     if (tuple == NULL) return NULL;
 
     tuple->deepCopyMode = tuple->deepCopiedElements;
     T_FUNC_CLONE clone = type_getCloneFunction(tuple->type);
-    listIterator_t i = listIter_begin(list);
+    listIterator_t i = ListIter_begin(list);
 
-    while (listIter_hasNext(i)) {
-        __ptr_t element = listIter_get(i);
-        size_t pos = listIter_getPos(i);
+    while (ListIter_hasNext(i)) {
+        __ptr_t element = ListIter_get(i);
+        size_t pos = ListIter_getPos(i);
 
         if (!tupleAux_setElementAtPos(tuple, element, pos, clone)) {
-            delete_tuple(tuple);
+            Tuple_delete(tuple);
             return NULL;
         }
 
-        listIter_next(i);
+        ListIter_next(i);
     }
 
     return tuple;
 }
 
 
-T_TUPLE* clone_tuple(const T_TUPLE* tuple) {
-    if (tuple == NULL) return NULL;
+T_TUPLE* Tuple_clone(const T_TUPLE* self) {
+    if (self == NULL) return NULL;
 
-    T_TUPLE* cloned = tupleAux_alloc(tuple->size, tuple->type, tuple->deepCopiedElements);
+    T_TUPLE* cloned = tupleAux_alloc(self->size, self->type, self->deepCopiedElements);
     if (cloned == NULL) return NULL;
 
-    cloned->deepCopyMode = tuple->deepCopyMode;
-    T_FUNC_CLONE clone = type_getCloneFunction(tuple->type);
+    cloned->deepCopyMode = self->deepCopyMode;
+    T_FUNC_CLONE clone = type_getCloneFunction(self->type);
 
     // Elements are only cloned if the original tuple owns them (see tupleAux_setElementAtPos)
-    for (size_t i = 0; i < tuple->size; i++) {
-        if (!tupleAux_setElementAtPos(cloned, tuple->content[i], i, clone)) {
-            delete_tuple(cloned);
+    for (size_t i = 0; i < self->size; i++) {
+        if (!tupleAux_setElementAtPos(cloned, self->content[i], i, clone)) {
+            Tuple_delete(cloned);
             return NULL;
         }
     }
@@ -145,39 +145,39 @@ T_TUPLE* clone_tuple(const T_TUPLE* tuple) {
 }
 
 
-void delete_tuple(T_TUPLE* tuple) {
-    if (tuple == NULL) return;
+void Tuple_delete(T_TUPLE* self) {
+    if (self == NULL) return;
 
-    T_FUNC_DELETE delete = type_getDeleteFunction(tuple->type);
+    T_FUNC_DELETE delete = type_getDeleteFunction(self->type);
 
-    for (size_t i = 0; i < tuple->size; i++) {
-        __ptr_t element = tuple->content[i];
+    for (size_t i = 0; i < self->size; i++) {
+        __ptr_t element = self->content[i];
 
-        if (element != NULL && delete != NULL && tuple->deepCopiedElements)
+        if (element != NULL && delete != NULL && self->deepCopiedElements)
             delete(element);
     }
 
-    free(tuple->content);
-    free(tuple);
+    free(self->content);
+    free(self);
 }
 
 
-int32_t compare_tuple(const T_TUPLE* tuple1, const T_TUPLE* tuple2) {
-    if (tuple1 == NULL || tuple2 == NULL)
-        return compare_pointer(tuple1, tuple2);
+int32_t Tuple_compare(const T_TUPLE* self, const T_TUPLE* other) {
+    if (self == NULL || other == NULL)
+        return compare_pointer(self, other);
 
-    int32_t diff = (int32_t) (tuple1->size - tuple2->size);
+    int32_t diff = (int32_t) (self->size - other->size);
     if (diff != 0) return diff;
 
-    diff = (int32_t) (tuple1->type - tuple2->type);
+    diff = (int32_t) (self->type - other->type);
     if (diff != 0) return diff;
 
-    T_FUNC_COMPARE cmp = type_getCompareFunction(tuple1->type);
+    T_FUNC_COMPARE cmp = type_getCompareFunction(self->type);
     if (cmp == NULL) cmp = compare_pointer;
 
-    for (size_t i = 0; i < tuple1->size; i++) {
-        __ptr_t elem1 = tuple1->content[i];
-        __ptr_t elem2 = tuple2->content[i];
+    for (size_t i = 0; i < self->size; i++) {
+        __ptr_t elem1 = self->content[i];
+        __ptr_t elem2 = other->content[i];
 
         if (elem1 == NULL || elem2 == NULL)
             diff = compare_pointer(elem1, elem2);
@@ -191,18 +191,18 @@ int32_t compare_tuple(const T_TUPLE* tuple1, const T_TUPLE* tuple2) {
 }
 
 
-uint64_t hash_tuple(const T_TUPLE* tuple) {
-    if (tuple == NULL) return 0;
+uint64_t Tuple_hash(const T_TUPLE* self) {
+    if (self == NULL) return 0;
 
-    T_FUNC_HASH hash = type_getHashFunction(tuple->type);
+    T_FUNC_HASH hash = type_getHashFunction(self->type);
     if (hash == NULL) hash = hash_pointer;
 
     uint64_t n = 1469598103934665603ULL;
     uint64_t partial, null_hash = 0x9e3779b97f4a7c15ULL;
     void* element;
 
-    for (size_t i = 0; i < tuple->size; i++) {
-        element = tuple->content[i];
+    for (size_t i = 0; i < self->size; i++) {
+        element = self->content[i];
         partial = (element == NULL) ? null_hash : hash(element);
         n ^= partial + null_hash + (n << 6) + (n >> 2);
     }
@@ -211,54 +211,54 @@ uint64_t hash_tuple(const T_TUPLE* tuple) {
 }
 
 
-bool tuple_enableDeepCopyMode(T_TUPLE* tuple, bool enabled) {
-    if (tuple == NULL) return false;
+bool Tuple_enableDeepCopyMode(T_TUPLE* self, bool enabled) {
+    if (self == NULL) return false;
 
-    tuple->deepCopyMode = enabled;
+    self->deepCopyMode = enabled;
     return true;
 }
 
 
-bool tuple_deepCopyMode(const T_TUPLE* tuple) {
-    return (tuple == NULL) ? false : tuple->deepCopyMode;
+bool Tuple_deepCopyMode(const T_TUPLE* self) {
+    return (self == NULL) ? false : self->deepCopyMode;
 }
 
 
-size_t tuple_size(const T_TUPLE* tuple) {
-    return (tuple == NULL) ? 0 : tuple->size;
+size_t Tuple_size(const T_TUPLE* self) {
+    return (self == NULL) ? 0 : self->size;
 }
 
 
-type_t tuple_type(const T_TUPLE* tuple) {
-    return (tuple == NULL) ? 0 : tuple->type;
+type_t Tuple_type(const T_TUPLE* self) {
+    return (self == NULL) ? 0 : self->type;
 }
 
 
-__ptr_t tuple_get(const T_TUPLE* tuple, size_t pos) {
-    return array_get((T_ARRAY*) tuple, pos);
+__ptr_t Tuple_get(const T_TUPLE* self, size_t pos) {
+    return Array_get((T_ARRAY*) self, pos);
 }
 
 
-__ptr_t tuple_getFirst(const T_TUPLE* tuple) {
-    return array_getFirst((T_ARRAY*) tuple);
+__ptr_t Tuple_getFirst(const T_TUPLE* self) {
+    return Array_getFirst((T_ARRAY*) self);
 }
 
 
-__ptr_t tuple_getLast(const T_TUPLE* tuple) {
-    return array_getLast((T_ARRAY*) tuple);
+__ptr_t Tuple_getLast(const T_TUPLE* self) {
+    return Array_getLast((T_ARRAY*) self);
 }
 
 
-__ptr_t tuple_getRandom(const T_TUPLE* tuple) {
-    return array_getRandom((T_ARRAY*) tuple);
+__ptr_t Tuple_getRandom(const T_TUPLE* self) {
+    return Array_getRandom((T_ARRAY*) self);
 }
 
 
-__ptr_t tuple_find(const T_TUPLE* tuple, T_FUNC_COMPARE cmp, const __ptr_t criteria, size_t* pos) {
-    return array_find((T_ARRAY*) tuple, cmp, criteria, pos);
+__ptr_t Tuple_find(const T_TUPLE* self, T_FUNC_COMPARE cmp, const __ptr_t criteria, size_t* pos) {
+    return Array_find((T_ARRAY*) self, cmp, criteria, pos);
 }
 
 
-int64_t tuple_sum(const T_TUPLE* tuple, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t arg) {
-    return array_sum((T_ARRAY*) tuple, func, arg);
+int64_t Tuple_sum(const T_TUPLE* self, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t arg) {
+    return Array_sum((T_ARRAY*) self, func, arg);
 }

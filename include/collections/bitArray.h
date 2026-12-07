@@ -15,37 +15,37 @@
 /*===================================================================================================*/
 
 // 'initialCapacity' is in bits.
-T_BIT_ARRAY* new_bitArray(size_t initialCapacity);
+T_BIT_ARRAY* BitArray_new(size_t initialCapacity);
 
 // Creates an array with 'size' bits, all of them set to 'bit'.
-T_BIT_ARRAY* new_bitArray_filled(size_t size, bool bit);
+T_BIT_ARRAY* BitArray_newFilled(size_t size, bool bit);
 
-// clone_bitArray(), delete_bitArray() and compare_bitArray() declared in <collections/types.h>
+// BitArray_clone(), BitArray_delete() and BitArray_compare() declared in <collections/types.h>
 
-void bitArray_clear(T_BIT_ARRAY* bArray);
+void BitArray_clear(T_BIT_ARRAY* self);
 
-size_t bitArray_size(const T_BIT_ARRAY* bArray);
+size_t BitArray_size(const T_BIT_ARRAY* self);
 
-bool bitArray_get(const T_BIT_ARRAY* bArray, size_t pos);
+bool BitArray_get(const T_BIT_ARRAY* self, size_t pos);
 
-bool bitArray_set(T_BIT_ARRAY* bArray, size_t pos, bool bit);
+bool BitArray_set(T_BIT_ARRAY* self, size_t pos, bool bit);
 
-bool bitArray_flip(T_BIT_ARRAY* bArray, size_t pos);
+bool BitArray_flip(T_BIT_ARRAY* self, size_t pos);
 
-bool bitArray_setAll(T_BIT_ARRAY* bArray, bool bit);
+bool BitArray_setAll(T_BIT_ARRAY* self, bool bit);
 
-bool bitArray_add(T_BIT_ARRAY* bArray, bool bit, size_t pos);
+bool BitArray_add(T_BIT_ARRAY* self, bool bit, size_t pos);
 
-bool bitArray_addFirst(T_BIT_ARRAY* bArray, bool bit);
+bool BitArray_addFirst(T_BIT_ARRAY* self, bool bit);
 
-bool bitArray_addLast(T_BIT_ARRAY* bArray, bool bit);
+bool BitArray_addLast(T_BIT_ARRAY* self, bool bit);
 
 // Returns the removed bit.
-bool bitArray_remove(T_BIT_ARRAY* bArray, size_t pos);
+bool BitArray_remove(T_BIT_ARRAY* self, size_t pos);
 
-bool bitArray_removeFirst(T_BIT_ARRAY* bArray);
+bool BitArray_removeFirst(T_BIT_ARRAY* self);
 
-bool bitArray_removeLast(T_BIT_ARRAY* bArray);
+bool BitArray_removeLast(T_BIT_ARRAY* self);
 
 
 /*===================================================================================================*/
@@ -53,16 +53,16 @@ bool bitArray_removeLast(T_BIT_ARRAY* bArray);
 /*===================================================================================================*/
 
 // Amount of bits equal to 'bit'.
-size_t bitArray_count(const T_BIT_ARRAY* bArray, bool bit);
+size_t BitArray_count(const T_BIT_ARRAY* self, bool bit);
 
-T_BIT_ARRAY* bitArray_not(T_BIT_ARRAY* bArray, bool cloneArray);
+T_BIT_ARRAY* BitArray_not(T_BIT_ARRAY* self, bool cloneArray);
 
-// Both arrays must have the same size. The result is stored in 'bArray' (or in its clone).
-T_BIT_ARRAY* bitArray_and(T_BIT_ARRAY* bArray, const T_BIT_ARRAY* other, bool cloneArray);
+// Both arrays must have the same size. The result is stored in 'self' (or in its clone).
+T_BIT_ARRAY* BitArray_and(T_BIT_ARRAY* self, const T_BIT_ARRAY* other, bool cloneArray);
 
-T_BIT_ARRAY* bitArray_or(T_BIT_ARRAY* bArray, const T_BIT_ARRAY* other, bool cloneArray);
+T_BIT_ARRAY* BitArray_or(T_BIT_ARRAY* self, const T_BIT_ARRAY* other, bool cloneArray);
 
-T_BIT_ARRAY* bitArray_xor(T_BIT_ARRAY* bArray, const T_BIT_ARRAY* other, bool cloneArray);
+T_BIT_ARRAY* BitArray_xor(T_BIT_ARRAY* self, const T_BIT_ARRAY* other, bool cloneArray);
 
 
 #endif // BIT_ARRAY_COLLECTION_H

@@ -31,12 +31,12 @@ struct __list__ {
 /*===================================================================================================*/
 
 
-static listNode_t* listAux_createNode(T_LIST* list, __ptr_t element) {
+static listNode_t* listAux_createNode(T_LIST* self, __ptr_t element) {
     listNode_t* node = calloc(1, sizeof(listNode_t));
     if (node == NULL) return NULL;
 
-    T_FUNC_CLONE clone = type_getCloneFunction(list->type);
-    if (list->deepCopyMode && element != NULL && clone != NULL) {
+    T_FUNC_CLONE clone = type_getCloneFunction(self->type);
+    if (self->deepCopyMode && element != NULL && clone != NULL) {
         node->element = clone(element);
         if (node->element == NULL) {
             free(node);
@@ -51,33 +51,33 @@ static listNode_t* listAux_createNode(T_LIST* list, __ptr_t element) {
 }
 
 
-static void listAux_addNodeBetween(T_LIST* list, listNode_t* nodeToAdd, listNode_t* nodeLeft, listNode_t* nodeRight) {
+static void listAux_addNodeBetween(T_LIST* self, listNode_t* nodeToAdd, listNode_t* nodeLeft, listNode_t* nodeRight) {
     nodeToAdd->prev = nodeLeft;
     nodeToAdd->next = nodeRight;
     
     if (nodeLeft == NULL)
-        list->first = nodeToAdd;
+        self->first = nodeToAdd;
     else
         nodeLeft->next = nodeToAdd;
 
     if (nodeRight == NULL)
-        list->last = nodeToAdd;
+        self->last = nodeToAdd;
     else
         nodeRight->prev = nodeToAdd;
 }
 
 
-static listNode_t* listAux_getNodeAtPos(const T_LIST* list, size_t pos) {
-    bool fromLeft = pos < list->size >> 1;
+static listNode_t* listAux_getNodeAtPos(const T_LIST* self, size_t pos) {
+    bool fromLeft = pos < self->size >> 1;
     listNode_t* node;
     size_t i;
 
     if (fromLeft) {
-        node = list->first;
+        node = self->first;
         i = 0;
     } else {
-        node = list->last;
-        i = list->size - 1;
+        node = self->last;
+        i = self->size - 1;
     }
 
     while (i != pos) {
@@ -94,43 +94,43 @@ static listNode_t* listAux_getNodeAtPos(const T_LIST* list, size_t pos) {
 }
 
 
-static void listAux_removeNode(T_LIST* list, listNode_t* node) {
+static void listAux_removeNode(T_LIST* self, listNode_t* node) {
     if (node == NULL) return;
 
     listNode_t* prevNode = node->prev;
     listNode_t* nextNode = node->next;
 
     if (prevNode == NULL)
-        list->first = nextNode;
+        self->first = nextNode;
     else
         prevNode->next = nextNode;
 
     if (nextNode == NULL)
-        list->last = prevNode;
+        self->last = prevNode;
     else
         nextNode->prev = prevNode;
 }
 
 
-static T_LIST* listAux_extendRightOrLeft(T_LIST* list, const T_LIST* newElements, bool (*add)(T_LIST*, __ptr_t), bool listWasCloned) {
-    bool deepCopyModeAux = list->deepCopyMode;
-    list->deepCopyMode = newElements->deepCopyMode;
+static T_LIST* listAux_extendRightOrLeft(T_LIST* self, const T_LIST* newElements, bool (*add)(T_LIST*, __ptr_t), bool listWasCloned) {
+    bool deepCopyModeAux = self->deepCopyMode;
+    self->deepCopyMode = newElements->deepCopyMode;
     listNode_t* node = newElements->first;
 
     while (node != NULL) {
-        if (!add(list, node->element)) {
+        if (!add(self, node->element)) {
             if (listWasCloned)
-                delete_list(list);
+                List_delete(self);
             
-            list->deepCopyMode = deepCopyModeAux;
+            self->deepCopyMode = deepCopyModeAux;
             return NULL;
         }
 
         node = node->next;
     }
     
-    list->deepCopyMode = deepCopyModeAux;
-    return list;
+    self->deepCopyMode = deepCopyModeAux;
+    return self;
 }
 
 
@@ -191,17 +191,17 @@ static listNode_t* listAux_mergeSortChain(listNode_t* first, size_t size, T_FUNC
 }
 
 
-static void listAux_mergeSort(T_LIST* list, T_FUNC_COMPARE cmp) {
-    list->first = listAux_mergeSortChain(list->first, list->size, cmp);
+static void listAux_mergeSort(T_LIST* self, T_FUNC_COMPARE cmp) {
+    self->first = listAux_mergeSortChain(self->first, self->size, cmp);
 
     // Rebuilding 'prev' links and 'last'
     listNode_t* prev = NULL;
-    for (listNode_t* node = list->first; node != NULL; node = node->next) {
+    for (listNode_t* node = self->first; node != NULL; node = node->next) {
         node->prev = prev;
         prev = node;
     }
 
-    list->last = prev;
+    self->last = prev;
 }
 
 
@@ -211,7 +211,7 @@ static void listAux_mergeSort(T_LIST* list, T_FUNC_COMPARE cmp) {
 /*====================================================================================================*/
 
 
-T_LIST* new_list(type_t type) {
+T_LIST* List_new(type_t type) {
     T_LIST* list = calloc(1, sizeof(T_LIST));
     if (list == NULL) return NULL;
 
@@ -220,18 +220,18 @@ T_LIST* new_list(type_t type) {
 }
 
 
-T_LIST* new_list_fromArray(const T_ARRAY* array) {
+T_LIST* List_newFromArray(const T_ARRAY* array) {
     if (array == NULL) return NULL;
 
-    T_LIST* list = new_list(array_type(array));
+    T_LIST* list = List_new(Array_type(array));
     if (list == NULL) return NULL;
 
-    list->deepCopyMode = array_deepCopyMode(array);
-    size_t arraySize = array_size(array);
+    list->deepCopyMode = Array_deepCopyMode(array);
+    size_t arraySize = Array_size(array);
 
     for (size_t i = 0; i < arraySize; i++) {
-        if (!list_addLast(list, array_get(array, i))) {
-            delete_list(list);
+        if (!List_addLast(list, Array_get(array, i))) {
+            List_delete(list);
             return NULL;
         }
     }
@@ -240,18 +240,18 @@ T_LIST* new_list_fromArray(const T_ARRAY* array) {
 }
 
 
-T_LIST* new_list_fromTuple(const T_TUPLE* tuple) {
+T_LIST* List_newFromTuple(const T_TUPLE* tuple) {
     if (tuple == NULL) return NULL;
 
-    T_LIST* list = new_list(tuple_type(tuple));
+    T_LIST* list = List_new(Tuple_type(tuple));
     if (list == NULL) return NULL;
 
-    list->deepCopyMode = tuple_deepCopyMode(tuple);
-    size_t tupleSize = tuple_size(tuple);
+    list->deepCopyMode = Tuple_deepCopyMode(tuple);
+    size_t tupleSize = Tuple_size(tuple);
 
     for (size_t i = 0; i < tupleSize; i++) {
-        if (!list_addLast(list, tuple_get(tuple, i))) {
-            delete_list(list);
+        if (!List_addLast(list, Tuple_get(tuple, i))) {
+            List_delete(list);
             return NULL;
         }
     }
@@ -260,16 +260,16 @@ T_LIST* new_list_fromTuple(const T_TUPLE* tuple) {
 }
 
 
-T_LIST* clone_list(const T_LIST* list) {
-    if (list == NULL) return NULL;
+T_LIST* List_clone(const T_LIST* self) {
+    if (self == NULL) return NULL;
 
-    T_LIST* cloned = new_list(list->type);
+    T_LIST* cloned = List_new(self->type);
     if (cloned == NULL) return NULL;
 
-    cloned->deepCopyMode = list->deepCopyMode;
+    cloned->deepCopyMode = self->deepCopyMode;
 
-    if (!list_extendRight(cloned, list, false)) {
-        delete_list(cloned);
+    if (!List_extendRight(cloned, self, false)) {
+        List_delete(cloned);
         return NULL;
     }
 
@@ -277,27 +277,27 @@ T_LIST* clone_list(const T_LIST* list) {
 }
 
 
-void delete_list(T_LIST* list) {
-    list_clear(list);
-    free(list);
+void List_delete(T_LIST* self) {
+    List_clear(self);
+    free(self);
 }
 
 
-int32_t compare_list(const T_LIST* list1, const T_LIST* list2) {
-    if (list1 == NULL || list2 == NULL)
-        return compare_pointer(list1, list2);
+int32_t List_compare(const T_LIST* self, const T_LIST* other) {
+    if (self == NULL || other == NULL)
+        return compare_pointer(self, other);
     
-    if (list1->size != list2->size)
-        return (list1->size > list2->size) ? 1 : -1;
+    if (self->size != other->size)
+        return (self->size > other->size) ? 1 : -1;
 
-    int32_t diff = (int32_t) list1->type - (int32_t) list2->type;
+    int32_t diff = (int32_t) self->type - (int32_t) other->type;
     if (diff != 0) return diff;
 
-    T_FUNC_COMPARE cmp = type_getCompareFunction(list1->type);
+    T_FUNC_COMPARE cmp = type_getCompareFunction(self->type);
     if (cmp == NULL) cmp = compare_pointer;
 
-    listNode_t* node1 = list1->first;
-    listNode_t* node2 = list2->first;
+    listNode_t* node1 = self->first;
+    listNode_t* node2 = other->first;
 
     while (node1 != NULL && node2 != NULL) {
         __ptr_t elem1 = node1->element;
@@ -318,23 +318,23 @@ int32_t compare_list(const T_LIST* list1, const T_LIST* list2) {
 }
 
 
-bool list_enableDeepCopyMode(T_LIST* list, bool enabled) {
-    if (list == NULL) return false;
+bool List_enableDeepCopyMode(T_LIST* self, bool enabled) {
+    if (self == NULL) return false;
 
-    list->deepCopyMode = enabled;
+    self->deepCopyMode = enabled;
     return true;
 }
 
 
-bool list_deepCopyMode(const T_LIST* list) {
-    return (list == NULL) ? false : list->deepCopyMode;
+bool List_deepCopyMode(const T_LIST* self) {
+    return (self == NULL) ? false : self->deepCopyMode;
 }
 
 
-bool list_markElementAsDeepCopied(T_LIST* list, size_t pos, bool deepCopied) {
-    if (list == NULL || pos >= list->size) return false;
+bool List_markElementAsDeepCopied(T_LIST* self, size_t pos, bool deepCopied) {
+    if (self == NULL || pos >= self->size) return false;
 
-    listNode_t* node = listAux_getNodeAtPos(list, pos);
+    listNode_t* node = listAux_getNodeAtPos(self, pos);
     if (node == NULL) return false;
 
     node->deepCopied = deepCopied;
@@ -342,121 +342,121 @@ bool list_markElementAsDeepCopied(T_LIST* list, size_t pos, bool deepCopied) {
 }
 
 
-void list_clear(T_LIST* list) {
-    if (list == NULL) return;
+void List_clear(T_LIST* self) {
+    if (self == NULL) return;
 
-    T_FUNC_DELETE delete = type_getDeleteFunction(list->type);
-    listNode_t* node = list->first;
+    T_FUNC_DELETE delete = type_getDeleteFunction(self->type);
+    listNode_t* node = self->first;
 
     while (node != NULL) {
-        list->first = list->first->next;
+        self->first = self->first->next;
 
         if (node->element != NULL && delete != NULL && node->deepCopied)
             delete(node->element);
 
         free(node);
-        node = list->first;
+        node = self->first;
     }
 
-    list->last = NULL;
-    list->size = 0;
+    self->last = NULL;
+    self->size = 0;
 }
 
 
-size_t list_size(const T_LIST* list) {
-    return (list == NULL) ? 0 : list->size;
+size_t List_size(const T_LIST* self) {
+    return (self == NULL) ? 0 : self->size;
 }
 
 
-type_t list_type(const T_LIST* list) {
-    return (list == NULL) ? TYPE_ARBITRARY : list->type;
+type_t List_type(const T_LIST* self) {
+    return (self == NULL) ? TYPE_ARBITRARY : self->type;
 }
 
 
-bool list_add(T_LIST* list, __ptr_t element, size_t pos) {
-    if (list == NULL || pos > list->size) return false;
+bool List_add(T_LIST* self, __ptr_t element, size_t pos) {
+    if (self == NULL || pos > self->size) return false;
 
-    listNode_t* node = listAux_createNode(list, element);
+    listNode_t* node = listAux_createNode(self, element);
     if (node == NULL) return false;
 
     // Adding at the end: there is no node at 'pos'
-    listNode_t* nextNode = (pos == list->size) ? NULL : listAux_getNodeAtPos(list, pos);
-    listNode_t* prevNode = (nextNode == NULL) ? list->last : nextNode->prev;
+    listNode_t* nextNode = (pos == self->size) ? NULL : listAux_getNodeAtPos(self, pos);
+    listNode_t* prevNode = (nextNode == NULL) ? self->last : nextNode->prev;
     
-    listAux_addNodeBetween(list, node, prevNode, nextNode);
-    list->size++;
+    listAux_addNodeBetween(self, node, prevNode, nextNode);
+    self->size++;
     return true;
 }
 
 
-bool list_addFirst(T_LIST* list, __ptr_t element) {
-    return list_add(list, element, 0);
+bool List_addFirst(T_LIST* self, __ptr_t element) {
+    return List_add(self, element, 0);
 }
 
 
-bool list_addLast(T_LIST* list, __ptr_t element) {
-    if (list == NULL) return false;
+bool List_addLast(T_LIST* self, __ptr_t element) {
+    if (self == NULL) return false;
 
-    return list_add(list, element, list->size);
+    return List_add(self, element, self->size);
 }
 
 
-__ptr_t list_get(const T_LIST* list, size_t pos) {
-    if (list == NULL || pos >= list->size) return NULL;
+__ptr_t List_get(const T_LIST* self, size_t pos) {
+    if (self == NULL || pos >= self->size) return NULL;
 
-    listNode_t* node = listAux_getNodeAtPos(list, pos);
+    listNode_t* node = listAux_getNodeAtPos(self, pos);
     return (node == NULL) ? NULL : node->element;
 }
 
 
-__ptr_t list_getFirst(const T_LIST* list) {
-    return list_get(list, 0);
+__ptr_t List_getFirst(const T_LIST* self) {
+    return List_get(self, 0);
 }
 
 
-__ptr_t list_getLast(const T_LIST* list) {
-    if (list == NULL || list->size == 0) return NULL;
+__ptr_t List_getLast(const T_LIST* self) {
+    if (self == NULL || self->size == 0) return NULL;
 
-    return list_get(list, list->size - 1);
+    return List_get(self, self->size - 1);
 }
 
 
-__ptr_t list_getRandom(const T_LIST* list) {
-    return list_get(list, (size_t) rand() % list->size);
+__ptr_t List_getRandom(const T_LIST* self) {
+    return List_get(self, (size_t) rand() % self->size);
 }
 
 
-__ptr_t list_remove(T_LIST* list, size_t pos) {
-    if (list == NULL || pos >= list->size) return NULL;
+__ptr_t List_remove(T_LIST* self, size_t pos) {
+    if (self == NULL || pos >= self->size) return NULL;
 
-    listNode_t* node = listAux_getNodeAtPos(list, pos);
+    listNode_t* node = listAux_getNodeAtPos(self, pos);
     if (node == NULL) return NULL;
 
-    listAux_removeNode(list, node);
+    listAux_removeNode(self, node);
     __ptr_t removed = node->element;
 
     free(node);
-    list->size--;
+    self->size--;
     return removed;
 }
 
 
-__ptr_t list_removeFirst(T_LIST* list) {
-    return list_remove(list, 0);
+__ptr_t List_removeFirst(T_LIST* self) {
+    return List_remove(self, 0);
 }
 
 
-__ptr_t list_removeLast(T_LIST* list) {
-    return list_remove(list, list->size - 1);
+__ptr_t List_removeLast(T_LIST* self) {
+    return List_remove(self, self->size - 1);
 }
 
 
-__ptr_t list_find(const T_LIST* list, T_FUNC_COMPARE cmp, const __ptr_t criteria, size_t* pos) {
-    if (list == NULL) return NULL;
+__ptr_t List_find(const T_LIST* self, T_FUNC_COMPARE cmp, const __ptr_t criteria, size_t* pos) {
+    if (self == NULL) return NULL;
     if (cmp == NULL) cmp = compare_pointer;
 
     size_t _pos = 0;
-    listNode_t* node = list->first;
+    listNode_t* node = self->first;
     __ptr_t found = NULL;
 
     while (node != NULL && cmp(node->element, criteria) != 0) {
@@ -471,11 +471,11 @@ __ptr_t list_find(const T_LIST* list, T_FUNC_COMPARE cmp, const __ptr_t criteria
 }
 
 
-int64_t list_sum(const T_LIST* list, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t arg) {
-    if (list == NULL || func == NULL) return 0;
+int64_t List_sum(const T_LIST* self, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t arg) {
+    if (self == NULL || func == NULL) return 0;
 
     int64_t sum = 0;
-    listNode_t* node = list->first;
+    listNode_t* node = self->first;
 
     while (node != NULL) {
         sum += func(node->element, arg);
@@ -486,19 +486,19 @@ int64_t list_sum(const T_LIST* list, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t 
 }
 
 
-T_LIST* list_filter(const T_LIST* list, bool (*filter)(__ptr_t, __ptr_t), __ptr_t arg) {
-    if (list == NULL || filter == NULL) return NULL;
+T_LIST* List_filter(const T_LIST* self, bool (*filter)(__ptr_t, __ptr_t), __ptr_t arg) {
+    if (self == NULL || filter == NULL) return NULL;
     
-    T_LIST* filtered = new_list(list->type);
+    T_LIST* filtered = List_new(self->type);
     if (filtered == NULL) return NULL;
 
-    filtered->deepCopyMode = list->deepCopyMode;
-    listNode_t* node = list->first;
+    filtered->deepCopyMode = self->deepCopyMode;
+    listNode_t* node = self->first;
 
     while (node != NULL) {
         if (filter(node->element, arg)) {
-            if (!list_addLast(filtered, node->element)) {
-                delete_list(filtered);
+            if (!List_addLast(filtered, node->element)) {
+                List_delete(filtered);
                 return NULL;
             }
         }
@@ -510,25 +510,25 @@ T_LIST* list_filter(const T_LIST* list, bool (*filter)(__ptr_t, __ptr_t), __ptr_
 }
 
 
-T_LIST* list_extendLeft(T_LIST* list, const T_LIST* newElements, bool cloneList) {
-    list = (cloneList) ? clone_list(list) : list;
-    return (list == NULL) ? NULL : listAux_extendRightOrLeft(list, newElements, list_addFirst, cloneList);
+T_LIST* List_extendLeft(T_LIST* self, const T_LIST* newElements, bool cloneList) {
+    self = (cloneList) ? List_clone(self) : self;
+    return (self == NULL) ? NULL : listAux_extendRightOrLeft(self, newElements, List_addFirst, cloneList);
 }
 
 
-T_LIST* list_extendRight(T_LIST* list, const T_LIST* newElements, bool cloneList) {
-    list = (cloneList) ? clone_list(list) : list;
-    return (list == NULL) ? NULL : listAux_extendRightOrLeft(list, newElements, list_addLast, cloneList);
+T_LIST* List_extendRight(T_LIST* self, const T_LIST* newElements, bool cloneList) {
+    self = (cloneList) ? List_clone(self) : self;
+    return (self == NULL) ? NULL : listAux_extendRightOrLeft(self, newElements, List_addLast, cloneList);
 }
 
 
-T_LIST* list_reverse(T_LIST* list, bool cloneList) {
-    list = (cloneList) ? clone_list(list) : list;
-    if (list == NULL) return NULL;
+T_LIST* List_reverse(T_LIST* self, bool cloneList) {
+    self = (cloneList) ? List_clone(self) : self;
+    if (self == NULL) return NULL;
 
-    size_t i = 0, limit = list->size >> 1;
-    listNode_t* left = list->first;
-    listNode_t* right = list->last;
+    size_t i = 0, limit = self->size >> 1;
+    listNode_t* left = self->first;
+    listNode_t* right = self->last;
 
     while (i < limit) {
         listAux_swapElements(left, right);
@@ -538,43 +538,43 @@ T_LIST* list_reverse(T_LIST* list, bool cloneList) {
         right = right->prev;
     }
 
-    return list;
+    return self;
 }
 
 
-T_LIST* list_sort(T_LIST* list, bool cloneList) {
-    if (list == NULL) return NULL;
+T_LIST* List_sort(T_LIST* self, bool cloneList) {
+    if (self == NULL) return NULL;
 
-    return list_sortByKey(list, type_getCompareFunction(list->type), cloneList);
+    return List_sortByKey(self, type_getCompareFunction(self->type), cloneList);
 }
 
 
-T_LIST* list_sortByKey(T_LIST* list, T_FUNC_COMPARE cmp, bool cloneList) {
-    list = (cloneList) ? clone_list(list) : list;
-    if (list == NULL) return NULL;
+T_LIST* List_sortByKey(T_LIST* self, T_FUNC_COMPARE cmp, bool cloneList) {
+    self = (cloneList) ? List_clone(self) : self;
+    if (self == NULL) return NULL;
 
     if (cmp == NULL) cmp = compare_pointer;
     
-    if (list->size >= 2)
-        listAux_mergeSort(list, cmp);
+    if (self->size >= 2)
+        listAux_mergeSort(self, cmp);
     
-    return list;
+    return self;
 }
 
 
-T_LIST* list_shuffle(T_LIST* list, bool cloneList) {
-    list = (cloneList) ? clone_list(list) : list;
-    if (list == NULL) return NULL;
+T_LIST* List_shuffle(T_LIST* self, bool cloneList) {
+    self = (cloneList) ? List_clone(self) : self;
+    if (self == NULL) return NULL;
 
-    if (list->size >= 2)
-        listAux_mergeSort(list, NULL);
+    if (self->size >= 2)
+        listAux_mergeSort(self, NULL);
 
-    return list;
+    return self;
 }
 
 
 // The iterator is internal state, not content: that's why a const list can be iterated
-listIterator_t listIter_begin(const T_LIST* associated) {
+listIterator_t ListIter_begin(const T_LIST* associated) {
     if (associated == NULL) return NULL;
 
     T_LIST* list = (T_LIST*) associated;
@@ -585,7 +585,7 @@ listIterator_t listIter_begin(const T_LIST* associated) {
 }
 
 
-listIterator_t listIter_end(const T_LIST* associated) {
+listIterator_t ListIter_end(const T_LIST* associated) {
     if (associated == NULL) return NULL;
 
     T_LIST* list = (T_LIST*) associated;
@@ -596,36 +596,36 @@ listIterator_t listIter_end(const T_LIST* associated) {
 }
 
 
-bool listIter_next(listIterator_t iter) {
-    if (!listIter_hasNext(iter)) return false;
+bool ListIter_next(listIterator_t self) {
+    if (!ListIter_hasNext(self)) return false;
 
-    iter->node = iter->node->next;
-    iter->pos += 1;
+    self->node = self->node->next;
+    self->pos += 1;
 
     return true;
 }
 
 
-bool listIter_back(listIterator_t iter) {
-    if (!listIter_hasNext(iter)) return false;
+bool ListIter_back(listIterator_t self) {
+    if (!ListIter_hasNext(self)) return false;
 
-    iter->node = iter->node->prev;
-    iter->pos -= 1;
+    self->node = self->node->prev;
+    self->pos -= 1;
     
     return true;
 }
 
 
-bool listIter_hasNext(const listIterator_t iter) {
-    return (iter != NULL && iter->node != NULL);
+bool ListIter_hasNext(const listIterator_t self) {
+    return (self != NULL && self->node != NULL);
 }
 
 
-__ptr_t listIter_get(const listIterator_t iter) {
-    return (iter == NULL || iter->node == NULL) ? NULL : iter->node->element;
+__ptr_t ListIter_get(const listIterator_t self) {
+    return (self == NULL || self->node == NULL) ? NULL : self->node->element;
 }
 
 
-size_t listIter_getPos(const listIterator_t iter) {
-    return (iter == NULL) ? 0 : iter->pos;
+size_t ListIter_getPos(const listIterator_t self) {
+    return (self == NULL) ? 0 : self->pos;
 }

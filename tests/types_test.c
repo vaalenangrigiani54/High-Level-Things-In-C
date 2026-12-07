@@ -88,27 +88,27 @@ static void test_hashAndClone(void) {
 static void test_registeredType(void) {
     CHECK(TYPE_POINT > TYPE_ARBITRARY);
 
-    T_SET* set = new_set(TYPE_POINT, 0);
+    T_SET* set = Set_new(TYPE_POINT, 0);
     REQUIRE(set != NULL);
-    set_enableDeepCopyMode(set, true);
+    Set_enableDeepCopyMode(set, true);
 
     point_t a = { 1, 2 }, b = { 1, 2 }, c = { 3, 4 };
-    CHECK(set_add(set, &a) && set_add(set, &b) && set_add(set, &c));
-    CHECK(set_size(set) == 2 && set_contains(set, &b));
+    CHECK(Set_add(set, &a) && Set_add(set, &b) && Set_add(set, &c));
+    CHECK(Set_size(set) == 2 && Set_contains(set, &b));
 
-    delete_set(set);
+    Set_delete(set);
 }
 
 
 static void test_arbitraryPointersInSet(void) {
-    T_SET* set = new_set(TYPE_ARBITRARY, 0);
+    T_SET* set = Set_new(TYPE_ARBITRARY, 0);
     REQUIRE(set != NULL);
 
     int64_t x = 1, y = 1;
-    CHECK(set_add(set, &x) && set_add(set, &y) && set_add(set, &x));
-    CHECK(set_size(set) == 2);      // Different addresses, even with the same content
+    CHECK(Set_add(set, &x) && Set_add(set, &y) && Set_add(set, &x));
+    CHECK(Set_size(set) == 2);      // Different addresses, even with the same content
 
-    delete_set(set);
+    Set_delete(set);
 }
 
 

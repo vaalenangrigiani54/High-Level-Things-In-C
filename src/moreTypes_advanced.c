@@ -28,13 +28,13 @@ funcClone_t type_getCloneFunction(type_t type) {
         case TYPE_DOUBLE80: return (funcClone_t) clone_double80;
         case TYPE_CHARACTER: return (funcClone_t) clone_character;
         case TYPE_CHAR_SEQUENCE: return (funcClone_t) clone_charSequence;
-        case TYPE_STRING: return (funcClone_t) clone_str;
-        case TYPE_LIST: return (funcClone_t) clone_list;
-        case TYPE_ARRAY: return (funcClone_t) clone_array;
-        case TYPE_BIT_ARRAY: return (funcClone_t) clone_bitArray;
-        case TYPE_TUPLE: return (funcClone_t) clone_tuple;
-        case TYPE_MAP: return (funcClone_t) clone_map;
-        case TYPE_SET: return (funcClone_t) clone_set;
+        case TYPE_STRING: return (funcClone_t) String_clone;
+        case TYPE_LIST: return (funcClone_t) List_clone;
+        case TYPE_ARRAY: return (funcClone_t) Array_clone;
+        case TYPE_BIT_ARRAY: return (funcClone_t) BitArray_clone;
+        case TYPE_TUPLE: return (funcClone_t) Tuple_clone;
+        case TYPE_MAP: return (funcClone_t) Map_clone;
+        case TYPE_SET: return (funcClone_t) Set_clone;
         default: {
             int32_t idx = (int32_t) type - TYPE_ARBITRARY - 1;
             return (idx >= 0 && idx < registeredTypes_size) ? registeredTypes[idx]._clone_ : NULL;
@@ -54,13 +54,13 @@ funcDelete_t type_getDeleteFunction(type_t type) {
         case TYPE_DOUBLE80: return (funcDelete_t) free;
         case TYPE_CHARACTER: return (funcDelete_t) free;
         case TYPE_CHAR_SEQUENCE: return (funcDelete_t) free;
-        case TYPE_STRING: return (funcDelete_t) delete_str;
-        case TYPE_LIST: return (funcDelete_t) delete_list;
-        case TYPE_ARRAY: return (funcDelete_t) delete_array;
-        case TYPE_BIT_ARRAY: return (funcDelete_t) delete_bitArray;
-        case TYPE_TUPLE: return (funcDelete_t) delete_tuple;
-        case TYPE_MAP: return (funcDelete_t) delete_map;
-        case TYPE_SET: return (funcDelete_t) delete_set;
+        case TYPE_STRING: return (funcDelete_t) String_delete;
+        case TYPE_LIST: return (funcDelete_t) List_delete;
+        case TYPE_ARRAY: return (funcDelete_t) Array_delete;
+        case TYPE_BIT_ARRAY: return (funcDelete_t) BitArray_delete;
+        case TYPE_TUPLE: return (funcDelete_t) Tuple_delete;
+        case TYPE_MAP: return (funcDelete_t) Map_delete;
+        case TYPE_SET: return (funcDelete_t) Set_delete;
         default: {
             int32_t idx = (int32_t) type - TYPE_ARBITRARY - 1;
             return (idx >= 0 && idx < registeredTypes_size) ? registeredTypes[idx]._delete_ : NULL;
@@ -80,13 +80,13 @@ funcCompare_t type_getCompareFunction(type_t type) {
         case TYPE_DOUBLE80: return (funcCompare_t) compare_double80;
         case TYPE_CHARACTER: return (funcCompare_t) compare_character;
         case TYPE_CHAR_SEQUENCE: return (funcCompare_t) compare_charSequence;
-        case TYPE_STRING: return (funcCompare_t) compare_str;
-        case TYPE_LIST: return (funcCompare_t) compare_list;
-        case TYPE_ARRAY: return (funcCompare_t) compare_array;
-        case TYPE_BIT_ARRAY: return (funcCompare_t) compare_bitArray;
-        case TYPE_TUPLE: return (funcCompare_t) compare_tuple;
-        case TYPE_MAP: return (funcCompare_t) compare_map;
-        case TYPE_SET: return (funcCompare_t) compare_set;
+        case TYPE_STRING: return (funcCompare_t) String_compare;
+        case TYPE_LIST: return (funcCompare_t) List_compare;
+        case TYPE_ARRAY: return (funcCompare_t) Array_compare;
+        case TYPE_BIT_ARRAY: return (funcCompare_t) BitArray_compare;
+        case TYPE_TUPLE: return (funcCompare_t) Tuple_compare;
+        case TYPE_MAP: return (funcCompare_t) Map_compare;
+        case TYPE_SET: return (funcCompare_t) Set_compare;
         case TYPE_ARBITRARY: return (funcCompare_t) compare_pointer;
         default: {
             int32_t idx = (int32_t) type - TYPE_ARBITRARY - 1;
@@ -107,8 +107,8 @@ funcHash_t type_getHashFunction(type_t type) {
         case TYPE_DOUBLE80: return (funcHash_t) hash_double80;
         case TYPE_CHARACTER: return (funcHash_t) hash_character;
         case TYPE_CHAR_SEQUENCE: return (funcHash_t) hash_charSequence;
-        case TYPE_STRING: return (funcHash_t) hash_str;
-        case TYPE_TUPLE: return (funcHash_t) hash_tuple;
+        case TYPE_STRING: return (funcHash_t) String_hash;
+        case TYPE_TUPLE: return (funcHash_t) Tuple_hash;
         case TYPE_ARBITRARY: return (funcHash_t) hash_pointer;
         default: {
             int32_t idx = (int32_t) type - TYPE_ARBITRARY - 1;

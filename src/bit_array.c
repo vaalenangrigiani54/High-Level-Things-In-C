@@ -26,24 +26,24 @@ struct __bitarray__ {
 /*===================================================================================================*/
 
 
-static bool aux_bitArray_reallocate(T_BIT_ARRAY* bArray, size_t newCapacity) {
-    if (!reallocate((__ptr_t*) &bArray->words, newCapacity * sizeof(uint64_t)))
+static bool aux_bitArray_reallocate(T_BIT_ARRAY* self, size_t newCapacity) {
+    if (!reallocate((__ptr_t*) &self->words, newCapacity * sizeof(uint64_t)))
         return false;
 
     // New words must be 0 to keep the invariant
-    if (newCapacity > bArray->capacity)
-        memset(bArray->words + bArray->capacity, 0, (newCapacity - bArray->capacity) * sizeof(uint64_t));
+    if (newCapacity > self->capacity)
+        memset(self->words + self->capacity, 0, (newCapacity - self->capacity) * sizeof(uint64_t));
 
-    bArray->capacity = newCapacity;
+    self->capacity = newCapacity;
     return true;
 }
 
 
 // Sets to 0 the bits of the last word that are beyond 'size'.
-static void aux_bitArray_clearTail(T_BIT_ARRAY* bArray) {
-    size_t offset = BIT_OFFSET(bArray->size);
+static void aux_bitArray_clearTail(T_BIT_ARRAY* self) {
+    size_t offset = BIT_OFFSET(self->size);
     if (offset != 0)
-        bArray->words[WORD_INDEX(bArray->size)] &= LOW_MASK(offset);
+        self->words[WORD_INDEX(self->size)] &= LOW_MASK(offset);
 }
 
 
@@ -58,24 +58,24 @@ static size_t aux_bitArray_popcount(uint64_t x) {
 
 typedef enum { OP_AND, OP_OR, OP_XOR } bitwiseOp_t;
 
-static T_BIT_ARRAY* aux_bitArray_bitwise(T_BIT_ARRAY* bArray, const T_BIT_ARRAY* other, bool cloneArray, bitwiseOp_t op) {
-    if (bArray == NULL || other == NULL || bArray->size != other->size) return NULL;
+static T_BIT_ARRAY* aux_bitArray_bitwise(T_BIT_ARRAY* self, const T_BIT_ARRAY* other, bool cloneArray, bitwiseOp_t op) {
+    if (self == NULL || other == NULL || self->size != other->size) return NULL;
 
-    bArray = cloneArray ? clone_bitArray(bArray) : bArray;
-    if (bArray == NULL) return NULL;
+    self = cloneArray ? BitArray_clone(self) : self;
+    if (self == NULL) return NULL;
 
-    size_t usedWords = WORDS_FOR(bArray->size);
+    size_t usedWords = WORDS_FOR(self->size);
 
     // Tails are 0 in both arrays, so the result keeps the invariant
     for (size_t i = 0; i < usedWords; i++) {
         switch (op) {
-            case OP_AND: bArray->words[i] &= other->words[i]; break;
-            case OP_OR:  bArray->words[i] |= other->words[i]; break;
-            case OP_XOR: bArray->words[i] ^= other->words[i]; break;
+            case OP_AND: self->words[i] &= other->words[i]; break;
+            case OP_OR:  self->words[i] |= other->words[i]; break;
+            case OP_XOR: self->words[i] ^= other->words[i]; break;
         }
     }
 
-    return bArray;
+    return self;
 }
 
 
@@ -85,7 +85,7 @@ static T_BIT_ARRAY* aux_bitArray_bitwise(T_BIT_ARRAY* bArray, const T_BIT_ARRAY*
 /*====================================================================================================*/
 
 
-T_BIT_ARRAY* new_bitArray(size_t initialCapacity) {
+T_BIT_ARRAY* BitArray_new(size_t initialCapacity) {
     size_t capacity = WORDS_FOR(initialCapacity);
     if (capacity == 0) capacity = 1;
 
@@ -104,113 +104,113 @@ T_BIT_ARRAY* new_bitArray(size_t initialCapacity) {
 }
 
 
-T_BIT_ARRAY* new_bitArray_filled(size_t size, bool bit) {
-    T_BIT_ARRAY* bArray = new_bitArray(size);
+T_BIT_ARRAY* BitArray_newFilled(size_t size, bool bit) {
+    T_BIT_ARRAY* bArray = BitArray_new(size);
     if (bArray == NULL) return NULL;
 
     bArray->size = size;
-    bitArray_setAll(bArray, bit);
+    BitArray_setAll(bArray, bit);
     return bArray;
 }
 
 
-T_BIT_ARRAY* clone_bitArray(const T_BIT_ARRAY* bArray) {
-    if (bArray == NULL) return NULL;
+T_BIT_ARRAY* BitArray_clone(const T_BIT_ARRAY* self) {
+    if (self == NULL) return NULL;
 
-    T_BIT_ARRAY* cloned = new_bitArray(bArray->capacity * WORD_BITS);
+    T_BIT_ARRAY* cloned = BitArray_new(self->capacity * WORD_BITS);
     if (cloned == NULL) return NULL;
 
-    memcpy(cloned->words, bArray->words, WORDS_FOR(bArray->size) * sizeof(uint64_t));
-    cloned->size = bArray->size;
+    memcpy(cloned->words, self->words, WORDS_FOR(self->size) * sizeof(uint64_t));
+    cloned->size = self->size;
     return cloned;
 }
 
 
-void delete_bitArray(T_BIT_ARRAY* bArray) {
-    if (bArray == NULL) return;
+void BitArray_delete(T_BIT_ARRAY* self) {
+    if (self == NULL) return;
 
-    free(bArray->words);
-    free(bArray);
+    free(self->words);
+    free(self);
 }
 
 
-int32_t compare_bitArray(const T_BIT_ARRAY* bArray1, const T_BIT_ARRAY* bArray2) {
-    if (bArray1 == NULL || bArray2 == NULL)
-        return compare_pointer(bArray1, bArray2);
+int32_t BitArray_compare(const T_BIT_ARRAY* self, const T_BIT_ARRAY* other) {
+    if (self == NULL || other == NULL)
+        return compare_pointer(self, other);
 
-    if (bArray1->size != bArray2->size)
-        return (bArray1->size > bArray2->size) ? 1 : -1;
+    if (self->size != other->size)
+        return (self->size > other->size) ? 1 : -1;
 
-    size_t usedWords = WORDS_FOR(bArray1->size);
+    size_t usedWords = WORDS_FOR(self->size);
 
     for (size_t i = 0; i < usedWords; i++) {
-        uint64_t diff = bArray1->words[i] ^ bArray2->words[i];   // 1 where they differ
+        uint64_t diff = self->words[i] ^ other->words[i];   // 1 where they differ
         if (diff == 0) continue;
 
         uint64_t firstDiff = diff & (~diff + 1);    // Lowest bit set (= first different position)
-        return (bArray1->words[i] & firstDiff) ? 1 : -1;
+        return (self->words[i] & firstDiff) ? 1 : -1;
     }
 
     return 0;
 }
 
 
-void bitArray_clear(T_BIT_ARRAY* bArray) {
-    if (bArray == NULL) return;
+void BitArray_clear(T_BIT_ARRAY* self) {
+    if (self == NULL) return;
 
-    memset(bArray->words, 0, WORDS_FOR(bArray->size) * sizeof(uint64_t));
-    bArray->size = 0;
+    memset(self->words, 0, WORDS_FOR(self->size) * sizeof(uint64_t));
+    self->size = 0;
 }
 
 
-size_t bitArray_size(const T_BIT_ARRAY* bArray) {
-    return (bArray == NULL) ? 0 : bArray->size;
+size_t BitArray_size(const T_BIT_ARRAY* self) {
+    return (self == NULL) ? 0 : self->size;
 }
 
 
-bool bitArray_get(const T_BIT_ARRAY* bArray, size_t pos) {
-    if (bArray == NULL || pos >= bArray->size) return false;
+bool BitArray_get(const T_BIT_ARRAY* self, size_t pos) {
+    if (self == NULL || pos >= self->size) return false;
 
-    return ((bArray->words[WORD_INDEX(pos)] >> BIT_OFFSET(pos)) & 1) != 0;
+    return ((self->words[WORD_INDEX(pos)] >> BIT_OFFSET(pos)) & 1) != 0;
 }
 
 
-bool bitArray_set(T_BIT_ARRAY* bArray, size_t pos, bool bit) {
-    if (bArray == NULL || pos >= bArray->size) return false;
+bool BitArray_set(T_BIT_ARRAY* self, size_t pos, bool bit) {
+    if (self == NULL || pos >= self->size) return false;
 
     uint64_t mask = UINT64_C(1) << BIT_OFFSET(pos);
 
     if (bit)
-        bArray->words[WORD_INDEX(pos)] |= mask;
+        self->words[WORD_INDEX(pos)] |= mask;
     else
-        bArray->words[WORD_INDEX(pos)] &= ~mask;
+        self->words[WORD_INDEX(pos)] &= ~mask;
 
     return true;
 }
 
 
-bool bitArray_flip(T_BIT_ARRAY* bArray, size_t pos) {
-    if (bArray == NULL || pos >= bArray->size) return false;
+bool BitArray_flip(T_BIT_ARRAY* self, size_t pos) {
+    if (self == NULL || pos >= self->size) return false;
 
-    bArray->words[WORD_INDEX(pos)] ^= UINT64_C(1) << BIT_OFFSET(pos);
+    self->words[WORD_INDEX(pos)] ^= UINT64_C(1) << BIT_OFFSET(pos);
     return true;
 }
 
 
-bool bitArray_setAll(T_BIT_ARRAY* bArray, bool bit) {
-    if (bArray == NULL) return false;
+bool BitArray_setAll(T_BIT_ARRAY* self, bool bit) {
+    if (self == NULL) return false;
 
-    memset(bArray->words, bit ? 0xFF : 0x00, WORDS_FOR(bArray->size) * sizeof(uint64_t));
-    aux_bitArray_clearTail(bArray);
+    memset(self->words, bit ? 0xFF : 0x00, WORDS_FOR(self->size) * sizeof(uint64_t));
+    aux_bitArray_clearTail(self);
     return true;
 }
 
 
-bool bitArray_add(T_BIT_ARRAY* bArray, bool bit, size_t pos) {
-    if (bArray == NULL || pos > bArray->size) return false;
+bool BitArray_add(T_BIT_ARRAY* self, bool bit, size_t pos) {
+    if (self == NULL || pos > self->size) return false;
 
-    if (bArray->size == bArray->capacity * WORD_BITS) {
-        if (!aux_bitArray_reallocate(bArray, bArray->capacity * 2))
+    if (self->size == self->capacity * WORD_BITS) {
+        if (!aux_bitArray_reallocate(self, self->capacity * 2))
             return false;
     }
 
@@ -218,62 +218,62 @@ bool bitArray_add(T_BIT_ARRAY* bArray, bool bit, size_t pos) {
     size_t offset = BIT_OFFSET(pos);
 
     // Words after 'wordPos' move 1 bit up: the highest bit of the previous word enters as the lowest
-    for (size_t i = WORD_INDEX(bArray->size); i > wordPos; i--)
-        bArray->words[i] = (bArray->words[i] << 1) | (bArray->words[i - 1] >> 63);
+    for (size_t i = WORD_INDEX(self->size); i > wordPos; i--)
+        self->words[i] = (self->words[i] << 1) | (self->words[i - 1] >> 63);
 
     // In 'wordPos' only the bits from 'offset' move up, leaving a hole for the new bit
-    uint64_t word = bArray->words[wordPos];
+    uint64_t word = self->words[wordPos];
     uint64_t low = word & LOW_MASK(offset);
     uint64_t high = (word & ~LOW_MASK(offset)) << 1;
-    bArray->words[wordPos] = low | high | ((uint64_t) bit << offset);
+    self->words[wordPos] = low | high | ((uint64_t) bit << offset);
 
-    bArray->size++;
+    self->size++;
     return true;
 }
 
 
-bool bitArray_addFirst(T_BIT_ARRAY* bArray, bool bit) {
-    return bitArray_add(bArray, bit, 0);
+bool BitArray_addFirst(T_BIT_ARRAY* self, bool bit) {
+    return BitArray_add(self, bit, 0);
 }
 
 
-bool bitArray_addLast(T_BIT_ARRAY* bArray, bool bit) {
-    return (bArray == NULL) ? false : bitArray_add(bArray, bit, bArray->size);
+bool BitArray_addLast(T_BIT_ARRAY* self, bool bit) {
+    return (self == NULL) ? false : BitArray_add(self, bit, self->size);
 }
 
 
-bool bitArray_remove(T_BIT_ARRAY* bArray, size_t pos) {
-    if (bArray == NULL || pos >= bArray->size) return false;
+bool BitArray_remove(T_BIT_ARRAY* self, size_t pos) {
+    if (self == NULL || pos >= self->size) return false;
 
-    bool removed = bitArray_get(bArray, pos);
+    bool removed = BitArray_get(self, pos);
     size_t wordPos = WORD_INDEX(pos);
     size_t offset = BIT_OFFSET(pos);
-    size_t lastWord = WORD_INDEX(bArray->size - 1);
+    size_t lastWord = WORD_INDEX(self->size - 1);
 
     // In 'wordPos' the bits after 'offset' move 1 bit down, covering the removed one
-    uint64_t word = bArray->words[wordPos];
+    uint64_t word = self->words[wordPos];
     uint64_t low = word & LOW_MASK(offset);
     uint64_t high = (word >> 1) & ~LOW_MASK(offset);
-    bArray->words[wordPos] = low | high;
+    self->words[wordPos] = low | high;
 
     // Next words move 1 bit down: their lowest bit goes to the highest bit of the previous word
     for (size_t i = wordPos; i < lastWord; i++) {
-        bArray->words[i] |= bArray->words[i + 1] << 63;
-        bArray->words[i + 1] >>= 1;
+        self->words[i] |= self->words[i + 1] << 63;
+        self->words[i + 1] >>= 1;
     }
 
-    bArray->size--;
+    self->size--;
     return removed;
 }
 
 
-bool bitArray_removeFirst(T_BIT_ARRAY* bArray) {
-    return bitArray_remove(bArray, 0);
+bool BitArray_removeFirst(T_BIT_ARRAY* self) {
+    return BitArray_remove(self, 0);
 }
 
 
-bool bitArray_removeLast(T_BIT_ARRAY* bArray) {
-    return (bArray == NULL || bArray->size == 0) ? false : bitArray_remove(bArray, bArray->size - 1);
+bool BitArray_removeLast(T_BIT_ARRAY* self) {
+    return (self == NULL || self->size == 0) ? false : BitArray_remove(self, self->size - 1);
 }
 
 
@@ -283,43 +283,43 @@ bool bitArray_removeLast(T_BIT_ARRAY* bArray) {
 /*===================================================================================================*/
 
 
-size_t bitArray_count(const T_BIT_ARRAY* bArray, bool bit) {
-    if (bArray == NULL) return 0;
+size_t BitArray_count(const T_BIT_ARRAY* self, bool bit) {
+    if (self == NULL) return 0;
 
     size_t ones = 0;
-    size_t usedWords = WORDS_FOR(bArray->size);
+    size_t usedWords = WORDS_FOR(self->size);
 
     for (size_t i = 0; i < usedWords; i++)
-        ones += aux_bitArray_popcount(bArray->words[i]);
+        ones += aux_bitArray_popcount(self->words[i]);
 
-    return bit ? ones : bArray->size - ones;
+    return bit ? ones : self->size - ones;
 }
 
 
-T_BIT_ARRAY* bitArray_not(T_BIT_ARRAY* bArray, bool cloneArray) {
-    bArray = cloneArray ? clone_bitArray(bArray) : bArray;
-    if (bArray == NULL) return NULL;
+T_BIT_ARRAY* BitArray_not(T_BIT_ARRAY* self, bool cloneArray) {
+    self = cloneArray ? BitArray_clone(self) : self;
+    if (self == NULL) return NULL;
 
-    size_t usedWords = WORDS_FOR(bArray->size);
+    size_t usedWords = WORDS_FOR(self->size);
 
     for (size_t i = 0; i < usedWords; i++)
-        bArray->words[i] = ~bArray->words[i];
+        self->words[i] = ~self->words[i];
 
-    aux_bitArray_clearTail(bArray);
-    return bArray;
+    aux_bitArray_clearTail(self);
+    return self;
 }
 
 
-T_BIT_ARRAY* bitArray_and(T_BIT_ARRAY* bArray, const T_BIT_ARRAY* other, bool cloneArray) {
-    return aux_bitArray_bitwise(bArray, other, cloneArray, OP_AND);
+T_BIT_ARRAY* BitArray_and(T_BIT_ARRAY* self, const T_BIT_ARRAY* other, bool cloneArray) {
+    return aux_bitArray_bitwise(self, other, cloneArray, OP_AND);
 }
 
 
-T_BIT_ARRAY* bitArray_or(T_BIT_ARRAY* bArray, const T_BIT_ARRAY* other, bool cloneArray) {
-    return aux_bitArray_bitwise(bArray, other, cloneArray, OP_OR);
+T_BIT_ARRAY* BitArray_or(T_BIT_ARRAY* self, const T_BIT_ARRAY* other, bool cloneArray) {
+    return aux_bitArray_bitwise(self, other, cloneArray, OP_OR);
 }
 
 
-T_BIT_ARRAY* bitArray_xor(T_BIT_ARRAY* bArray, const T_BIT_ARRAY* other, bool cloneArray) {
-    return aux_bitArray_bitwise(bArray, other, cloneArray, OP_XOR);
+T_BIT_ARRAY* BitArray_xor(T_BIT_ARRAY* self, const T_BIT_ARRAY* other, bool cloneArray) {
+    return aux_bitArray_bitwise(self, other, cloneArray, OP_XOR);
 }

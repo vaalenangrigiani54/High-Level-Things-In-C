@@ -13,96 +13,96 @@
 /*----------------------------------------- BASIC FUNCTIONS -----------------------------------------*/
 /*===================================================================================================*/
 
-T_LIST* new_list(type_t type);
+T_LIST* List_new(type_t type);
 
-T_LIST* new_list_fromArray(const T_ARRAY* array);
+T_LIST* List_newFromArray(const T_ARRAY* array);
 
-T_LIST* new_list_fromTuple(const T_TUPLE* tuple);
+T_LIST* List_newFromTuple(const T_TUPLE* tuple);
 
-// clone_list(), delete_list() and compare_list() declared in <collections/types.h>
+// List_clone(), List_delete() and List_compare() declared in <collections/types.h>
 
-bool list_enableDeepCopyMode(T_LIST* list, bool enabled);
+bool List_enableDeepCopyMode(T_LIST* self, bool enabled);
 
-bool list_deepCopyMode(const T_LIST* list);
+bool List_deepCopyMode(const T_LIST* self);
 
-bool list_markElementAsDeepCopied(T_LIST* list, size_t pos, bool deepCopied);
+bool List_markElementAsDeepCopied(T_LIST* self, size_t pos, bool deepCopied);
 
-void list_clear(T_LIST* list);
+void List_clear(T_LIST* self);
 
-size_t list_size(const T_LIST* list);
+size_t List_size(const T_LIST* self);
 
-type_t list_type(const T_LIST* list);
+type_t List_type(const T_LIST* self);
 
-bool list_add(T_LIST* list, __ptr_t element, size_t pos);
+bool List_add(T_LIST* self, __ptr_t element, size_t pos);
 
-bool list_addFirst(T_LIST* list, __ptr_t element);
+bool List_addFirst(T_LIST* self, __ptr_t element);
 
-bool list_addLast(T_LIST* list, __ptr_t element);
+bool List_addLast(T_LIST* self, __ptr_t element);
 
-__ptr_t list_get(const T_LIST* list, size_t pos);
-#define list_get_(list, pos, type_cast) *(type_cast*) list_get(list, pos)
+__ptr_t List_get(const T_LIST* self, size_t pos);
+#define List_get_(self, pos, type_cast) *(type_cast*) List_get(self, pos)
 
-__ptr_t list_getFirst(const T_LIST* list);
-#define list_getFirst_(list, type_cast) *(type_cast*) list_getFirst(list)
+__ptr_t List_getFirst(const T_LIST* self);
+#define List_getFirst_(self, type_cast) *(type_cast*) List_getFirst(self)
 
-__ptr_t list_getLast(const T_LIST* list);
-#define list_getLast_(list, type_cast) *(type_cast*) list_getLast(list)
+__ptr_t List_getLast(const T_LIST* self);
+#define List_getLast_(self, type_cast) *(type_cast*) List_getLast(self)
 
-__ptr_t list_getRandom(const T_LIST* list);
-#define list_getRandom_(list, type_cast) *(type_cast*) list_getRandom(list)
+__ptr_t List_getRandom(const T_LIST* self);
+#define List_getRandom_(self, type_cast) *(type_cast*) List_getRandom(self)
 
-__ptr_t list_remove(T_LIST* list, size_t pos);
-#define list_remove_(list, pos, type_cast) *(type_cast*) list_remove(list, pos)
+__ptr_t List_remove(T_LIST* self, size_t pos);
+#define List_remove_(self, pos, type_cast) *(type_cast*) List_remove(self, pos)
 
-__ptr_t list_removeFirst(T_LIST* list);
-#define list_removeFirst_(list, type_cast) *(type_cast*) list_removeFirst(list)
+__ptr_t List_removeFirst(T_LIST* self);
+#define List_removeFirst_(self, type_cast) *(type_cast*) List_removeFirst(self)
 
-__ptr_t list_removeLast(T_LIST* list);
-#define list_removeLast_(list, type_cast) *(type_cast*) list_removeLast(list)
+__ptr_t List_removeLast(T_LIST* self);
+#define List_removeLast_(self, type_cast) *(type_cast*) List_removeLast(self)
 
 
 /*===================================================================================================*/
 /*----------------------------------------- EXTRA UTILITIES -----------------------------------------*/
 /*===================================================================================================*/
 
-__ptr_t list_find(const T_LIST* list, T_FUNC_COMPARE cmp, const __ptr_t criteria, size_t* pos);
-#define list_find_(list, cmp, criteria, pos, type_cast) *(type_cast*) list_find(list, (T_FUNC_COMPARE) cmp, criteria, pos)
+__ptr_t List_find(const T_LIST* self, T_FUNC_COMPARE cmp, const __ptr_t criteria, size_t* pos);
+#define List_find_(self, cmp, criteria, pos, type_cast) *(type_cast*) List_find(self, (T_FUNC_COMPARE) cmp, criteria, pos)
 
-int64_t list_sum(const T_LIST* list, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t arg);
+int64_t List_sum(const T_LIST* self, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t arg);
 
-T_LIST* list_filter(const T_LIST* list, bool (*filter)(__ptr_t, __ptr_t), __ptr_t arg);
+T_LIST* List_filter(const T_LIST* self, bool (*filter)(__ptr_t, __ptr_t), __ptr_t arg);
 
-T_LIST* list_extendLeft(T_LIST* list, const T_LIST* newElements, bool cloneList);
+T_LIST* List_extendLeft(T_LIST* self, const T_LIST* newElements, bool cloneList);
 
-T_LIST* list_extendRight(T_LIST* list, const T_LIST* newElements, bool cloneList);
+T_LIST* List_extendRight(T_LIST* self, const T_LIST* newElements, bool cloneList);
 
-T_LIST* list_reverse(T_LIST* list, bool cloneList);
+T_LIST* List_reverse(T_LIST* self, bool cloneList);
 
-T_LIST* list_sort(T_LIST* list, bool cloneList);
+T_LIST* List_sort(T_LIST* self, bool cloneList);
 
-T_LIST* list_sortByKey(T_LIST* list, T_FUNC_COMPARE cmp, bool cloneList);
+T_LIST* List_sortByKey(T_LIST* self, T_FUNC_COMPARE cmp, bool cloneList);
 
-T_LIST* list_shuffle(T_LIST* list, bool cloneList);
+T_LIST* List_shuffle(T_LIST* self, bool cloneList);
 
 
 /*====================================================================================================*/
 /*---------------------------------------- ITERATOR FUNCTIONS ----------------------------------------*/
 /*====================================================================================================*/
 
-listIterator_t listIter_begin(const T_LIST* associated);
+listIterator_t ListIter_begin(const T_LIST* associated);
 
-listIterator_t listIter_end(const T_LIST* associated);
+listIterator_t ListIter_end(const T_LIST* associated);
 
-bool listIter_next(listIterator_t iter);
+bool ListIter_next(listIterator_t self);
 
-bool listIter_back(listIterator_t iter);
+bool ListIter_back(listIterator_t self);
 
-bool listIter_hasNext(const listIterator_t iter);
+bool ListIter_hasNext(const listIterator_t self);
 
-__ptr_t listIter_get(const listIterator_t iter);
-#define listIter_get_(iter, type_cast) *(type_cast*) listIter_get(iter)
+__ptr_t ListIter_get(const listIterator_t self);
+#define ListIter_get_(self, type_cast) *(type_cast*) ListIter_get(self)
 
-size_t listIter_getPos(const listIterator_t iter);
+size_t ListIter_getPos(const listIterator_t self);
 
 
 #endif // LIST_COLLECTION_H

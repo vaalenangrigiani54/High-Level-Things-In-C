@@ -9,38 +9,38 @@
 /*-------------------------------------------- FUNCTIONS --------------------------------------------*/
 /*===================================================================================================*/
 
-// clone_tuple(), delete_tuple(), compare_tuple() and hash_tuple() declared in <collections/types.h>
+// Tuple_clone(), Tuple_delete(), Tuple_compare() and Tuple_hash() declared in <collections/types.h>
 
-T_TUPLE* new_tuple(size_t size, bool cloneElements, type_t type, ...);
+T_TUPLE* Tuple_new(size_t size, bool cloneElements, type_t type, ...);
 
-T_TUPLE* new_tuple_fromArray(const T_ARRAY* array);
+T_TUPLE* Tuple_newFromArray(const T_ARRAY* array);
 
-T_TUPLE* new_tuple_fromLinkedList(const T_LIST* list);
+T_TUPLE* Tuple_newFromLinkedList(const T_LIST* list);
 
-bool tuple_enableDeepCopyMode(T_TUPLE* tuple, bool enabled);
+bool Tuple_enableDeepCopyMode(T_TUPLE* self, bool enabled);
 
-bool tuple_deepCopyMode(const T_TUPLE* tuple);
+bool Tuple_deepCopyMode(const T_TUPLE* self);
 
-size_t tuple_size(const T_TUPLE* tuple);
+size_t Tuple_size(const T_TUPLE* self);
 
-type_t tuple_type(const T_TUPLE* tuple);
+type_t Tuple_type(const T_TUPLE* self);
 
-__ptr_t tuple_get(const T_TUPLE* tuple, size_t pos);
-#define tuple_get_(tuple, pos, type_cast) *(type_cast*) tuple_get(tuple, pos)
+__ptr_t Tuple_get(const T_TUPLE* self, size_t pos);
+#define Tuple_get_(self, pos, type_cast) *(type_cast*) Tuple_get(self, pos)
 
-__ptr_t tuple_getFirst(const T_TUPLE* tuple);
-#define tuple_getFirst_(tuple, type_cast) *(type_cast*) tuple_getFirst(tuple)
+__ptr_t Tuple_getFirst(const T_TUPLE* self);
+#define Tuple_getFirst_(self, type_cast) *(type_cast*) Tuple_getFirst(self)
 
-__ptr_t tuple_getLast(const T_TUPLE* tuple);
-#define tuple_getLast_(tuple, type_cast) *(type_cast*) tuple_getLast(tuple)
+__ptr_t Tuple_getLast(const T_TUPLE* self);
+#define Tuple_getLast_(self, type_cast) *(type_cast*) Tuple_getLast(self)
 
-__ptr_t tuple_getRandom(const T_TUPLE* tuple);
-#define tuple_getRandom_(tuple, type_cast) *(type_cast*) tuple_getRandom(tuple)
+__ptr_t Tuple_getRandom(const T_TUPLE* self);
+#define Tuple_getRandom_(self, type_cast) *(type_cast*) Tuple_getRandom(self)
 
-__ptr_t tuple_find(const T_TUPLE* tuple, T_FUNC_COMPARE cmp, const __ptr_t criteria, size_t* pos);
-#define tuple_find_(tuple, cmp, criteria, pos, type_cast) *(type_cast*) tuple_find(tuple, (T_FUNC_COMPARE) cmp, criteria, pos)
+__ptr_t Tuple_find(const T_TUPLE* self, T_FUNC_COMPARE cmp, const __ptr_t criteria, size_t* pos);
+#define Tuple_find_(self, cmp, criteria, pos, type_cast) *(type_cast*) Tuple_find(self, (T_FUNC_COMPARE) cmp, criteria, pos)
 
-int64_t tuple_sum(const T_TUPLE* tuple, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t arg);
+int64_t Tuple_sum(const T_TUPLE* self, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t arg);
 
 
 #endif // TUPLE_COLLECTION_H

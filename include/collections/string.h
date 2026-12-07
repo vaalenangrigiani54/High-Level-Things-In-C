@@ -4,29 +4,29 @@
 #include <collections/array.h>
 
 
-T_STRING* new_str(const char* charSequence);
+T_STRING* String_new(const char* charSequence);
 
-// clone_str(), delete_str(), compare_str() and hash_str() declared in <collections/types.h>
+// String_clone(), String_delete(), String_compare() and String_hash() declared in <collections/types.h>
 
-size_t str_size(const T_STRING* str);
+size_t String_size(const T_STRING* self);
 
-T_STRING* str_input(const char* inputText, int32_t bufferSize);
+T_STRING* String_input(const char* inputText, int32_t bufferSize);
 
-char str_charAt(const T_STRING* str, size_t pos);
+char String_charAt(const T_STRING* self, size_t pos);
 
-const char* str_bytes(const T_STRING* str);
+const char* String_bytes(const T_STRING* self);
 
-T_STRING* str_concat(const T_STRING* str1, const T_STRING* str2);
+T_STRING* String_concat(const T_STRING* self, const T_STRING* other);
 
-T_STRING* str_toUpper(T_STRING* str, bool cloneStr);
+T_STRING* String_toUpper(T_STRING* self, bool cloneStr);
 
-T_STRING* str_toLower(T_STRING* str, bool cloneStr);
+T_STRING* String_toLower(T_STRING* self, bool cloneStr);
 
-T_ARRAY* str_split(const T_STRING* str, const char* delim);
+T_ARRAY* String_split(const T_STRING* self, const char* delim);
 
-// 'c' is a `const char*` to the current character. Its position is `c - str_bytes(str)`.
+// 'c' is a `const char*` to the current character. Its position is `c - String_bytes(str)`.
 #define ITERATE_STRING(str, c) \
-    for (const char* c = str_bytes(str); c != NULL && *c != END_STRING; c++)
+    for (const char* c = String_bytes(str); c != NULL && *c != END_STRING; c++)
 
 
 #endif // STRING_COLLECTION_H

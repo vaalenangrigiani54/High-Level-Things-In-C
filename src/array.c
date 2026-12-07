@@ -20,55 +20,55 @@ struct __array__ {
 /*===================================================================================================*/
 
 
-static bool aux_array_reallocate(T_ARRAY* array, size_t newCapacity) {
-    if (!reallocate((__ptr_t*) &array->content, newCapacity * sizeof(__ptr_t)) ||
-        !reallocate((__ptr_t*) &array->deepCopied, newCapacity * sizeof(bool))) {
+static bool aux_array_reallocate(T_ARRAY* self, size_t newCapacity) {
+    if (!reallocate((__ptr_t*) &self->content, newCapacity * sizeof(__ptr_t)) ||
+        !reallocate((__ptr_t*) &self->deepCopied, newCapacity * sizeof(bool))) {
             return false;
     }
 
-    array->capacity = newCapacity;
+    self->capacity = newCapacity;
     return true;
 }
 
 
-static void aux_array_swapElements(T_ARRAY* array, size_t pos1, size_t pos2) {
-    if (pos1 == pos2 || pos1 >= array->size || pos2 >= array->size)
+static void aux_array_swapElements(T_ARRAY* self, size_t pos1, size_t pos2) {
+    if (pos1 == pos2 || pos1 >= self->size || pos2 >= self->size)
         return;
 
-    __ptr_t elemAux = array->content[pos1];
-    bool deepAux = array->deepCopied[pos1];
-    array->content[pos1] = array->content[pos2];
-    array->deepCopied[pos1] = array->deepCopied[pos2];
-    array->content[pos2] = elemAux;
-    array->deepCopied[pos2] = deepAux;
+    __ptr_t elemAux = self->content[pos1];
+    bool deepAux = self->deepCopied[pos1];
+    self->content[pos1] = self->content[pos2];
+    self->deepCopied[pos1] = self->deepCopied[pos2];
+    self->content[pos2] = elemAux;
+    self->deepCopied[pos2] = deepAux;
 }
 
 
 // Merges [begin, mid] and [mid + 1, end]. Buffers must have room for 'end - begin + 1' elements.
-static void aux_array_merge(T_ARRAY* array, size_t begin, size_t mid, size_t end, T_FUNC_COMPARE cmp, __ptr_t* elemBuffer, bool* deepBuffer) {
+static void aux_array_merge(T_ARRAY* self, size_t begin, size_t mid, size_t end, T_FUNC_COMPARE cmp, __ptr_t* elemBuffer, bool* deepBuffer) {
     size_t i_left = begin, i_right = mid + 1, i_aux = 0;
 
     while (i_left <= mid || i_right <= end) {
-        bool takeLeft = (i_right > end) || (i_left <= mid && cmp(array->content[i_left], array->content[i_right]) <= 0);
+        bool takeLeft = (i_right > end) || (i_left <= mid && cmp(self->content[i_left], self->content[i_right]) <= 0);
         size_t i_taken = takeLeft ? i_left++ : i_right++;
 
-        elemBuffer[i_aux] = array->content[i_taken];
-        deepBuffer[i_aux] = array->deepCopied[i_taken];
+        elemBuffer[i_aux] = self->content[i_taken];
+        deepBuffer[i_aux] = self->deepCopied[i_taken];
         i_aux++;
     }
 
-    memcpy(array->content + begin, elemBuffer, i_aux * sizeof(__ptr_t));
-    memcpy(array->deepCopied + begin, deepBuffer, i_aux * sizeof(bool));
+    memcpy(self->content + begin, elemBuffer, i_aux * sizeof(__ptr_t));
+    memcpy(self->deepCopied + begin, deepBuffer, i_aux * sizeof(bool));
 }
 
 
-static void aux_array_mergeSort(T_ARRAY* array, size_t begin, size_t end, T_FUNC_COMPARE cmp, __ptr_t* elemBuffer, bool* deepBuffer) {
+static void aux_array_mergeSort(T_ARRAY* self, size_t begin, size_t end, T_FUNC_COMPARE cmp, __ptr_t* elemBuffer, bool* deepBuffer) {
     if (begin >= end) return;
 
     size_t mid = begin + ((end - begin) >> 1);
-    aux_array_mergeSort(array, begin, mid, cmp, elemBuffer, deepBuffer);
-    aux_array_mergeSort(array, mid + 1, end, cmp, elemBuffer, deepBuffer);
-    aux_array_merge(array, begin, mid, end, cmp, elemBuffer, deepBuffer);
+    aux_array_mergeSort(self, begin, mid, cmp, elemBuffer, deepBuffer);
+    aux_array_mergeSort(self, mid + 1, end, cmp, elemBuffer, deepBuffer);
+    aux_array_merge(self, begin, mid, end, cmp, elemBuffer, deepBuffer);
 }
 
 
@@ -78,7 +78,7 @@ static void aux_array_mergeSort(T_ARRAY* array, size_t begin, size_t end, T_FUNC
 /*====================================================================================================*/
 
 
-T_ARRAY* new_array(type_t type, size_t initialCapacity) {
+T_ARRAY* Array_new(type_t type, size_t initialCapacity) {
     if (initialCapacity < 4) initialCapacity = 4;
 
     T_ARRAY* array = malloc(sizeof(T_ARRAY));
@@ -101,42 +101,42 @@ T_ARRAY* new_array(type_t type, size_t initialCapacity) {
 }
 
 
-T_ARRAY* new_array_fromLinkedList(const T_LIST* list) {
+T_ARRAY* Array_newFromLinkedList(const T_LIST* list) {
     if (list == NULL) return NULL;
 
-    T_ARRAY* array = new_array(list_type(list), list_size(list));
+    T_ARRAY* array = Array_new(List_type(list), List_size(list));
     if (array == NULL) return NULL;
 
-    array->deepCopyMode = list_deepCopyMode(list);
-    listIterator_t i = listIter_begin(list);
+    array->deepCopyMode = List_deepCopyMode(list);
+    listIterator_t i = ListIter_begin(list);
 
-    while (listIter_hasNext(i)) {
-        __ptr_t element = listIter_get(i);
+    while (ListIter_hasNext(i)) {
+        __ptr_t element = ListIter_get(i);
 
-        if (!array_addLast(array, element)) {
-            delete_array(array);
+        if (!Array_addLast(array, element)) {
+            Array_delete(array);
             return NULL;
         }
 
-        listIter_next(i);
+        ListIter_next(i);
     }
 
     return array;
 }
 
 
-T_ARRAY* new_array_fromTuple(const T_TUPLE* tuple) {
+T_ARRAY* Array_newFromTuple(const T_TUPLE* tuple) {
     if (tuple == NULL) return NULL;
 
-    T_ARRAY* array = new_array(tuple_type(tuple), tuple_size(tuple));
+    T_ARRAY* array = Array_new(Tuple_type(tuple), Tuple_size(tuple));
     if (array == NULL) return NULL;
 
-    array->deepCopyMode = tuple_deepCopyMode(tuple);
-    size_t tupleSize = tuple_size(tuple);
+    array->deepCopyMode = Tuple_deepCopyMode(tuple);
+    size_t tupleSize = Tuple_size(tuple);
 
     for (size_t i = 0; i < tupleSize; i++) {
-        if (!array_addLast(array, tuple_get(tuple, i))) {
-            delete_array(array);
+        if (!Array_addLast(array, Tuple_get(tuple, i))) {
+            Array_delete(array);
             return NULL;
         }
     }
@@ -145,16 +145,16 @@ T_ARRAY* new_array_fromTuple(const T_TUPLE* tuple) {
 }
 
 
-T_ARRAY* clone_array(const T_ARRAY* array) {
-    if (array == NULL) return NULL;
+T_ARRAY* Array_clone(const T_ARRAY* self) {
+    if (self == NULL) return NULL;
 
-    T_ARRAY* cloned = new_array(array->type, array->capacity);
+    T_ARRAY* cloned = Array_new(self->type, self->capacity);
     if (cloned == NULL) return NULL;
 
-    cloned->deepCopyMode = array->deepCopyMode;
+    cloned->deepCopyMode = self->deepCopyMode;
     
-    if (!array_extend(cloned, array, false)) {
-        delete_array(cloned);
+    if (!Array_extend(cloned, self, false)) {
+        Array_delete(cloned);
         return NULL;
     }
 
@@ -162,32 +162,32 @@ T_ARRAY* clone_array(const T_ARRAY* array) {
 }
 
 
-void delete_array(T_ARRAY* array) {
-    if (array == NULL) return;
+void Array_delete(T_ARRAY* self) {
+    if (self == NULL) return;
 
-    array_clear(array);
-    free(array->content);
-    free(array->deepCopied);
-    free(array);
+    Array_clear(self);
+    free(self->content);
+    free(self->deepCopied);
+    free(self);
 }
 
 
-int32_t compare_array(const T_ARRAY* array1, const T_ARRAY* array2) {
-    if (array1 == NULL || array2 == NULL)
-        return compare_pointer(array1, array2);
+int32_t Array_compare(const T_ARRAY* self, const T_ARRAY* other) {
+    if (self == NULL || other == NULL)
+        return compare_pointer(self, other);
     
-    if (array1->size != array2->size)
-        return (array1->size > array2->size) ? 1 : -1;
+    if (self->size != other->size)
+        return (self->size > other->size) ? 1 : -1;
 
-    int32_t diff = (int32_t) array1->type - (int32_t) array2->type;
+    int32_t diff = (int32_t) self->type - (int32_t) other->type;
     if (diff != 0) return diff;
 
-    T_FUNC_COMPARE cmp = type_getCompareFunction(array1->type);
+    T_FUNC_COMPARE cmp = type_getCompareFunction(self->type);
     if (cmp == NULL) cmp = compare_pointer;
 
-    for (size_t i = 0; i < array1->size; i++) {
-        __ptr_t elem1 = array1->content[i];
-        __ptr_t elem2 = array2->content[i];
+    for (size_t i = 0; i < self->size; i++) {
+        __ptr_t elem1 = self->content[i];
+        __ptr_t elem2 = other->content[i];
 
         if (elem1 == NULL || elem2 == NULL)
             diff = compare_pointer(elem1, elem2);
@@ -201,184 +201,184 @@ int32_t compare_array(const T_ARRAY* array1, const T_ARRAY* array2) {
 }
 
 
-bool array_enableDeepCopyMode(T_ARRAY* array, bool enabled) {
-    if (array == NULL) return false;
+bool Array_enableDeepCopyMode(T_ARRAY* self, bool enabled) {
+    if (self == NULL) return false;
 
-    array->deepCopyMode = enabled;
+    self->deepCopyMode = enabled;
     return true;
 }
 
 
-bool array_deepCopyMode(const T_ARRAY* array) {
-    return (array == NULL) ? false : array->deepCopyMode;
+bool Array_deepCopyMode(const T_ARRAY* self) {
+    return (self == NULL) ? false : self->deepCopyMode;
 }
 
 
-bool array_markElementAsDeepCopied(T_ARRAY* array, size_t pos, bool deepCopied) {
-    if (array == NULL || pos >= array->size) return false;
+bool Array_markElementAsDeepCopied(T_ARRAY* self, size_t pos, bool deepCopied) {
+    if (self == NULL || pos >= self->size) return false;
 
-    array->deepCopied[pos] = deepCopied;
+    self->deepCopied[pos] = deepCopied;
     return true;
 }
 
 
-void array_clear(T_ARRAY* array) {
-    if (array == NULL) return;
+void Array_clear(T_ARRAY* self) {
+    if (self == NULL) return;
 
-    T_FUNC_DELETE delete = type_getDeleteFunction(array->type);
+    T_FUNC_DELETE delete = type_getDeleteFunction(self->type);
 
-    while (array->size > 0) {
-        __ptr_t element = array_removeLast(array);
-        size_t pos_last = array->size;
+    while (self->size > 0) {
+        __ptr_t element = Array_removeLast(self);
+        size_t pos_last = self->size;
 
-        if (element != NULL && delete != NULL && array->deepCopied[pos_last]) {
+        if (element != NULL && delete != NULL && self->deepCopied[pos_last]) {
             delete(element);
-            array->content[pos_last] = NULL;
-            array->deepCopied[pos_last] = false;
+            self->content[pos_last] = NULL;
+            self->deepCopied[pos_last] = false;
         }
     }
 }
 
 
-size_t array_size(const T_ARRAY* array) {
-    return (array == NULL) ? 0 : array->size;
+size_t Array_size(const T_ARRAY* self) {
+    return (self == NULL) ? 0 : self->size;
 }
 
 
-type_t array_type(const T_ARRAY* array) {
-    return (array == NULL) ? TYPE_ARBITRARY : array->type;
+type_t Array_type(const T_ARRAY* self) {
+    return (self == NULL) ? TYPE_ARBITRARY : self->type;
 }
 
 
-bool array_add(T_ARRAY* array, __ptr_t element, size_t pos) {
-    if (array == NULL || pos > array->size) return false;
+bool Array_add(T_ARRAY* self, __ptr_t element, size_t pos) {
+    if (self == NULL || pos > self->size) return false;
 
-    if (array->size == array->capacity) {
-        if (!aux_array_reallocate(array, array->capacity * 2))
+    if (self->size == self->capacity) {
+        if (!aux_array_reallocate(self, self->capacity * 2))
             return false;
     }
 
-    T_FUNC_CLONE clone = type_getCloneFunction(array->type);
+    T_FUNC_CLONE clone = type_getCloneFunction(self->type);
     __ptr_t elemAux = element;
     bool cloned = false;
 
-    if (clone != NULL && element != NULL && array->deepCopyMode) {
+    if (clone != NULL && element != NULL && self->deepCopyMode) {
         elemAux = clone(element);
         if (elemAux == NULL)
             return false;
         cloned = true;
     }
 
-    for (size_t i = array->size; i > pos; i--) {
-        array->content[i] = array->content[i - 1];
-        array->deepCopied[i] = array->deepCopied[i - 1];
+    for (size_t i = self->size; i > pos; i--) {
+        self->content[i] = self->content[i - 1];
+        self->deepCopied[i] = self->deepCopied[i - 1];
     }
 
-    array->content[pos] = elemAux;
-    array->deepCopied[pos] = cloned;
-    array->size++;
+    self->content[pos] = elemAux;
+    self->deepCopied[pos] = cloned;
+    self->size++;
     return true;
 }
 
 
-bool array_addFirst(T_ARRAY* array, __ptr_t element) {
-    return array_add(array, element, 0);
+bool Array_addFirst(T_ARRAY* self, __ptr_t element) {
+    return Array_add(self, element, 0);
 }
 
 
-bool array_addLast(T_ARRAY* array, __ptr_t element) {
-    if (array == NULL) return false;
+bool Array_addLast(T_ARRAY* self, __ptr_t element) {
+    if (self == NULL) return false;
 
-    return array_add(array, element, array->size);
+    return Array_add(self, element, self->size);
 }
 
 
-__ptr_t array_get(const T_ARRAY* array, size_t pos) {
-    return (array == NULL || pos >= array->size) ? NULL : array->content[pos];
+__ptr_t Array_get(const T_ARRAY* self, size_t pos) {
+    return (self == NULL || pos >= self->size) ? NULL : self->content[pos];
 }
 
 
-__ptr_t array_getFirst(const T_ARRAY* array) {
-    return (array == NULL || array->size == 0) ? NULL : array->content[0];
+__ptr_t Array_getFirst(const T_ARRAY* self) {
+    return (self == NULL || self->size == 0) ? NULL : self->content[0];
 }
 
 
-__ptr_t array_getLast(const T_ARRAY* array) {
-    return (array == NULL || array->size == 0) ? NULL : array->content[array->size - 1];
+__ptr_t Array_getLast(const T_ARRAY* self) {
+    return (self == NULL || self->size == 0) ? NULL : self->content[self->size - 1];
 }
 
 
-__ptr_t array_getRandom(const T_ARRAY* array) {
-    return (array == NULL || array->size == 0) ? NULL : array->content[(size_t) rand() % array->size];
+__ptr_t Array_getRandom(const T_ARRAY* self) {
+    return (self == NULL || self->size == 0) ? NULL : self->content[(size_t) rand() % self->size];
 }
 
 
-__ptr_t array_remove(T_ARRAY* array, size_t pos) {
-    if (array == NULL || pos >= array->size) return NULL;
+__ptr_t Array_remove(T_ARRAY* self, size_t pos) {
+    if (self == NULL || pos >= self->size) return NULL;
 
-    __ptr_t removed = array->content[pos];
+    __ptr_t removed = self->content[pos];
 
-    for (size_t i = pos; i < array->size - 1; i++) {
-        array->content[i] = array->content[i + 1];
-        array->deepCopied[i] = array->deepCopied[i + 1];
+    for (size_t i = pos; i < self->size - 1; i++) {
+        self->content[i] = self->content[i + 1];
+        self->deepCopied[i] = self->deepCopied[i + 1];
     }
 
-    array->size--;
+    self->size--;
     return removed;
 }
 
 
-__ptr_t array_removeFirst(T_ARRAY* array) {
-    return array_remove(array, 0);
+__ptr_t Array_removeFirst(T_ARRAY* self) {
+    return Array_remove(self, 0);
 }
 
 
-__ptr_t array_removeLast(T_ARRAY* array) {
-    if (array == NULL || array->size == 0) return NULL;
+__ptr_t Array_removeLast(T_ARRAY* self) {
+    if (self == NULL || self->size == 0) return NULL;
 
-    return array_remove(array, array->size - 1);
+    return Array_remove(self, self->size - 1);
 }
 
 
-__ptr_t array_find(const T_ARRAY* array, T_FUNC_COMPARE cmp, const __ptr_t criteria, size_t* pos) {
-    if (array == NULL) return NULL;
+__ptr_t Array_find(const T_ARRAY* self, T_FUNC_COMPARE cmp, const __ptr_t criteria, size_t* pos) {
+    if (self == NULL) return NULL;
 
     if (cmp == NULL) cmp = compare_pointer;
     size_t pos_found = 0;
 
-    while (pos_found < array->size && cmp(array->content[pos_found], criteria) != 0)
+    while (pos_found < self->size && cmp(self->content[pos_found], criteria) != 0)
         pos_found++;
 
     if (pos != NULL) *pos = pos_found;
-    return (pos_found >= array->size) ? NULL : array->content[pos_found];
+    return (pos_found >= self->size) ? NULL : self->content[pos_found];
 }
 
 
-int64_t array_sum(const T_ARRAY* array, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t arg) {
-    if (array == NULL || func == NULL) return -1;
+int64_t Array_sum(const T_ARRAY* self, int64_t (*func)(__ptr_t, __ptr_t), __ptr_t arg) {
+    if (self == NULL || func == NULL) return -1;
 
     int64_t sum = 0;
-    for (size_t i = 0; i < array->size; i++)
-        sum += func(array->content[i], arg);
+    for (size_t i = 0; i < self->size; i++)
+        sum += func(self->content[i], arg);
 
     return sum;
 }
 
 
-T_ARRAY* array_filter(const T_ARRAY* array, bool (*filter)(__ptr_t, __ptr_t), __ptr_t arg) {
-    if (array == NULL || filter == NULL) return NULL;
+T_ARRAY* Array_filter(const T_ARRAY* self, bool (*filter)(__ptr_t, __ptr_t), __ptr_t arg) {
+    if (self == NULL || filter == NULL) return NULL;
 
-    T_ARRAY* filtered = new_array(array->type, array->size);
+    T_ARRAY* filtered = Array_new(self->type, self->size);
     if (filtered == NULL) return NULL;
 
-    filtered->deepCopyMode = array->deepCopyMode;
+    filtered->deepCopyMode = self->deepCopyMode;
 
-    for (size_t i = 0; i < array->size; i++) {
-        __ptr_t element = array->content[i];
+    for (size_t i = 0; i < self->size; i++) {
+        __ptr_t element = self->content[i];
 
         if (filter(element, arg)) {
-            if (!array_addLast(filtered, element)) {
-                delete_array(filtered);
+            if (!Array_addLast(filtered, element)) {
+                Array_delete(filtered);
                 return NULL;
             }
         }
@@ -388,35 +388,35 @@ T_ARRAY* array_filter(const T_ARRAY* array, bool (*filter)(__ptr_t, __ptr_t), __
 }
 
 
-T_ARRAY* array_extend(T_ARRAY* array, const T_ARRAY* newElements, bool cloneArray) {
-    if (array == NULL || newElements == NULL || array->type != newElements->type) return NULL;
+T_ARRAY* Array_extend(T_ARRAY* self, const T_ARRAY* newElements, bool cloneArray) {
+    if (self == NULL || newElements == NULL || self->type != newElements->type) return NULL;
 
-    array = cloneArray ? clone_array(array) : array;
-    if (array == NULL) return NULL;
+    self = cloneArray ? Array_clone(self) : self;
+    if (self == NULL) return NULL;
 
-    if (newElements->size > array->capacity - array->size) {
-        if (!aux_array_reallocate(array, array->size + newElements->size)) {
-            if (cloneArray) delete_array(array);
+    if (newElements->size > self->capacity - self->size) {
+        if (!aux_array_reallocate(self, self->size + newElements->size)) {
+            if (cloneArray) Array_delete(self);
             return NULL;
         }
     }
 
-    bool deepCopyModeAux = array->deepCopyMode;
-    array->deepCopyMode = newElements->deepCopyMode;
-    funcDelete_t delete = type_getDeleteFunction(array->type);
+    bool deepCopyModeAux = self->deepCopyMode;
+    self->deepCopyMode = newElements->deepCopyMode;
+    funcDelete_t delete = type_getDeleteFunction(self->type);
 
     for (size_t i = 0; i < newElements->size; i++) {
         __ptr_t element = newElements->content[i];
 
-        if (!array_addLast(array, element)) {
-            array->deepCopyMode = deepCopyModeAux;
+        if (!Array_addLast(self, element)) {
+            self->deepCopyMode = deepCopyModeAux;
 
             if (cloneArray)
-                delete_array(array);
+                Array_delete(self);
             else {
                 for (size_t j = 0; j < i; j++) {
-                    element = array_removeLast(array);
-                    if (delete != NULL && element != NULL && array->deepCopied[array->size])
+                    element = Array_removeLast(self);
+                    if (delete != NULL && element != NULL && self->deepCopied[self->size])
                         delete(element);
                 }
             }
@@ -425,64 +425,64 @@ T_ARRAY* array_extend(T_ARRAY* array, const T_ARRAY* newElements, bool cloneArra
         }
     }
 
-    array->deepCopyMode = deepCopyModeAux;
-    return array;
+    self->deepCopyMode = deepCopyModeAux;
+    return self;
 }
 
 
-T_ARRAY* array_reverse(T_ARRAY* array, bool cloneArray) {
-    array = cloneArray ? clone_array(array) : array;
-    if (array == NULL) return NULL;
+T_ARRAY* Array_reverse(T_ARRAY* self, bool cloneArray) {
+    self = cloneArray ? Array_clone(self) : self;
+    if (self == NULL) return NULL;
 
-    size_t limit = array->size >> 1;
+    size_t limit = self->size >> 1;
     for (size_t i = 0; i < limit; i++)
-        aux_array_swapElements(array, i, array->size - i - 1);
+        aux_array_swapElements(self, i, self->size - i - 1);
 
-    return array;
+    return self;
 }
 
 
-T_ARRAY* array_sort(T_ARRAY* array, bool cloneArray) {
-    if (array == NULL) return NULL;
+T_ARRAY* Array_sort(T_ARRAY* self, bool cloneArray) {
+    if (self == NULL) return NULL;
 
-    return array_sortByKey(array, type_getCompareFunction(array->type), cloneArray);
+    return Array_sortByKey(self, type_getCompareFunction(self->type), cloneArray);
 }
 
 
-T_ARRAY* array_sortByKey(T_ARRAY* array, T_FUNC_COMPARE cmp, bool cloneArray) {
-    array = cloneArray ? clone_array(array) : array;
-    if (array == NULL) return NULL;
+T_ARRAY* Array_sortByKey(T_ARRAY* self, T_FUNC_COMPARE cmp, bool cloneArray) {
+    self = cloneArray ? Array_clone(self) : self;
+    if (self == NULL) return NULL;
 
     if (cmp == NULL) cmp = compare_pointer;
-    if (array->size < 2) return array;
+    if (self->size < 2) return self;
 
     // Buffers in the heap: VLAs would overflow the stack with big arrays
-    __ptr_t* elemBuffer = malloc(array->size * sizeof(__ptr_t));
-    bool* deepBuffer = malloc(array->size * sizeof(bool));
+    __ptr_t* elemBuffer = malloc(self->size * sizeof(__ptr_t));
+    bool* deepBuffer = malloc(self->size * sizeof(bool));
     bool success = (elemBuffer != NULL && deepBuffer != NULL);
 
     if (success)
-        aux_array_mergeSort(array, 0, array->size - 1, cmp, elemBuffer, deepBuffer);
+        aux_array_mergeSort(self, 0, self->size - 1, cmp, elemBuffer, deepBuffer);
 
     free(elemBuffer);
     free(deepBuffer);
 
     if (!success) {
-        if (cloneArray) delete_array(array);
+        if (cloneArray) Array_delete(self);
         return NULL;
     }
 
-    return array;
+    return self;
 }
 
 
-T_ARRAY* array_shuffle(T_ARRAY* array, bool cloneArray) {
-    array = cloneArray ? clone_array(array) : array;
-    if (array == NULL) return NULL;
+T_ARRAY* Array_shuffle(T_ARRAY* self, bool cloneArray) {
+    self = cloneArray ? Array_clone(self) : self;
+    if (self == NULL) return NULL;
 
     // Fisher-Yates: every permutation has the same probability
-    for (size_t i = array->size; i > 1; i--)
-        aux_array_swapElements(array, i - 1, (size_t) rand() % i);
+    for (size_t i = self->size; i > 1; i--)
+        aux_array_swapElements(self, i - 1, (size_t) rand() % i);
 
-    return array;
+    return self;
 }

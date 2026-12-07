@@ -60,68 +60,68 @@
 /*-------------------- CLONERS --------------------*/
 /*=================================================*/
 
-T_STRING* clone_str(const T_STRING* str);
+T_STRING* String_clone(const T_STRING* self);
 
-T_LIST* clone_list(const T_LIST* list);
+T_LIST* List_clone(const T_LIST* self);
 
-T_ARRAY* clone_array(const T_ARRAY* array);
+T_ARRAY* Array_clone(const T_ARRAY* self);
 
-T_BIT_ARRAY* clone_bitArray(const T_BIT_ARRAY* bArray);
+T_BIT_ARRAY* BitArray_clone(const T_BIT_ARRAY* self);
 
-T_TUPLE* clone_tuple(const T_TUPLE* tuple);
+T_TUPLE* Tuple_clone(const T_TUPLE* self);
 
-T_MAP* clone_map(const T_MAP* map);
+T_MAP* Map_clone(const T_MAP* self);
 
-T_SET* clone_set(const T_SET* set);
+T_SET* Set_clone(const T_SET* self);
 
 
 /*==================================================*/
 /*------------------- DESTROYERS -------------------*/
 /*==================================================*/
 
-void delete_str(T_STRING* str);
+void String_delete(T_STRING* self);
 
-void delete_list(T_LIST* list);
+void List_delete(T_LIST* self);
 
-void delete_array(T_ARRAY* array);
+void Array_delete(T_ARRAY* self);
 
-void delete_bitArray(T_BIT_ARRAY* bArray);
+void BitArray_delete(T_BIT_ARRAY* self);
 
-void delete_tuple(T_TUPLE* tuple);
+void Tuple_delete(T_TUPLE* self);
 
-void delete_hashTable(T_HASH_TABLE* table);
+void HashTable_delete(T_HASH_TABLE* self);
 
-void delete_map(T_MAP* map);
+void Map_delete(T_MAP* self);
 
-void delete_set(T_SET* set);
+void Set_delete(T_SET* self);
 
 
 /*=================================================*/
 /*------------------ COMPARATORS ------------------*/
 /*=================================================*/
 
-int32_t compare_str(const T_STRING* str1, const T_STRING* str2);
+int32_t String_compare(const T_STRING* self, const T_STRING* other);
 
-int32_t compare_list(const T_LIST* list1, const T_LIST* list2);
+int32_t List_compare(const T_LIST* self, const T_LIST* other);
 
-int32_t compare_array(const T_ARRAY* array1, const T_ARRAY* array2);
+int32_t Array_compare(const T_ARRAY* self, const T_ARRAY* other);
 
-int32_t compare_bitArray(const T_BIT_ARRAY* bArray1, const T_BIT_ARRAY* bArray2);
+int32_t BitArray_compare(const T_BIT_ARRAY* self, const T_BIT_ARRAY* other);
 
-int32_t compare_tuple(const T_TUPLE* tuple1, const T_TUPLE* tuple2);
+int32_t Tuple_compare(const T_TUPLE* self, const T_TUPLE* other);
 
-int32_t compare_map(const T_MAP* map1, const T_MAP* map2);
+int32_t Map_compare(const T_MAP* self, const T_MAP* other);
 
-int32_t compare_set(const T_SET* set1, const T_SET* set2);
+int32_t Set_compare(const T_SET* self, const T_SET* other);
 
 
 /*=================================================*/
 /*-------------------- HASHERS --------------------*/
 /*=================================================*/
 
-uint64_t hash_str(const T_STRING* str);
+uint64_t String_hash(const T_STRING* self);
 
-uint64_t hash_tuple(const T_TUPLE* tuple);
+uint64_t Tuple_hash(const T_TUPLE* self);
 
 
 #endif // COLLECTIONS_TYPES_H

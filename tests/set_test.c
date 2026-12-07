@@ -10,12 +10,12 @@ static int64_t identity(__ptr_t element, __ptr_t arg) {
 
 
 static T_SET* range(int64_t* storage, int64_t from, int64_t to, bool deepCopyMode) {
-    T_SET* set = new_set(TYPE_INT64, 0);
+    T_SET* set = Set_new(TYPE_INT64, 0);
     if (set == NULL) return NULL;
 
-    set_enableDeepCopyMode(set, deepCopyMode);
+    Set_enableDeepCopyMode(set, deepCopyMode);
     for (int64_t i = from; i < to; i++)
-        set_add(set, storage + i);
+        Set_add(set, storage + i);
 
     return set;
 }
@@ -29,38 +29,38 @@ static void operations(bool deepCopyMode) {
     T_SET* a = range(storage, 0, 1000, deepCopyMode);       // [0, 1000)
     T_SET* b = range(storage, 500, 1500, deepCopyMode);     // [500, 1500)
     REQUIRE(a != NULL && b != NULL);
-    CHECK(set_size(a) == 1000 && set_size(b) == 1000);
+    CHECK(Set_size(a) == 1000 && Set_size(b) == 1000);
 
-    T_SET* u = set_union(a, b, true);
+    T_SET* u = Set_union(a, b, true);
     REQUIRE(u != NULL);
-    CHECK(u != a && set_size(u) == 1500 && set_size(a) == 1000);
-    CHECK(set_isSubSet(u, a) && set_isSubSet(u, b) && !set_isSubSet(a, u));
+    CHECK(u != a && Set_size(u) == 1500 && Set_size(a) == 1000);
+    CHECK(Set_isSubSet(u, a) && Set_isSubSet(u, b) && !Set_isSubSet(a, u));
 
     T_ARRAY* excluded = NULL;
-    T_SET* in = set_intersect(a, b, true, &excluded);
+    T_SET* in = Set_intersect(a, b, true, &excluded);
     REQUIRE(in != NULL && excluded != NULL);
-    CHECK(set_size(in) == 500 && array_size(excluded) == 500);
-    CHECK(set_sum(in, identity, NULL) == (500 + 999) * 500 / 2);
+    CHECK(Set_size(in) == 500 && Array_size(excluded) == 500);
+    CHECK(Set_sum(in, identity, NULL) == (500 + 999) * 500 / 2);
 
-    for (size_t i = 0; i < array_size(excluded); i++)
-        CHECK(array_get_(excluded, i, int64_t) < 500);
+    for (size_t i = 0; i < Array_size(excluded); i++)
+        CHECK(Array_get_(excluded, i, int64_t) < 500);
 
-    T_SET* d = set_difference(a, b, true);
+    T_SET* d = Set_difference(a, b, true);
     REQUIRE(d != NULL);
-    CHECK(set_size(d) == 500 && set_sum(d, identity, NULL) == 499 * 500 / 2);
+    CHECK(Set_size(d) == 500 && Set_sum(d, identity, NULL) == 499 * 500 / 2);
 
     // In place, and operations with itself
-    CHECK(set_intersect(a, a, false, NULL) == a && set_size(a) == 1000);
-    CHECK(set_union(a, b, false) == a && set_size(a) == 1500);
-    CHECK(set_difference(a, a, false) == a && set_size(a) == 0);
+    CHECK(Set_intersect(a, a, false, NULL) == a && Set_size(a) == 1000);
+    CHECK(Set_union(a, b, false) == a && Set_size(a) == 1500);
+    CHECK(Set_difference(a, a, false) == a && Set_size(a) == 0);
 
-    T_SET* c = clone_set(u);
+    T_SET* c = Set_clone(u);
     REQUIRE(c != NULL);
-    CHECK(compare_set(c, u) == 0 && compare_set(d, u) != 0);
-    CHECK(set_isDeepCopyModeEnabled(c) == deepCopyMode);
+    CHECK(Set_compare(c, u) == 0 && Set_compare(d, u) != 0);
+    CHECK(Set_isDeepCopyModeEnabled(c) == deepCopyMode);
 
-    delete_array(excluded);
-    delete_set(a); delete_set(b); delete_set(u); delete_set(in); delete_set(d); delete_set(c);
+    Array_delete(excluded);
+    Set_delete(a); Set_delete(b); Set_delete(u); Set_delete(in); Set_delete(d); Set_delete(c);
 }
 
 
@@ -80,33 +80,33 @@ static void test_removeAndClear(void) {
     REQUIRE(set != NULL);
 
     int64_t five = 5;
-    CHECK(set_remove(set, &five, true) == NULL);
-    CHECK(!set_contains(set, &five) && set_size(set) == 9);
+    CHECK(Set_remove(set, &five, true) == NULL);
+    CHECK(!Set_contains(set, &five) && Set_size(set) == 9);
 
-    int64_t* removed = set_remove(set, storage + 3, false);
+    int64_t* removed = Set_remove(set, storage + 3, false);
     CHECK(removed != NULL && removed != storage + 3 && *removed == 3);
     free(removed);
 
-    CHECK(set_getRandom(set) != NULL);
-    set_clear(set);
-    CHECK(set_size(set) == 0 && set_getRandom(set) == NULL);
-    delete_set(set);
+    CHECK(Set_getRandom(set) != NULL);
+    Set_clear(set);
+    CHECK(Set_size(set) == 0 && Set_getRandom(set) == NULL);
+    Set_delete(set);
 }
 
 
 static void test_invalidArguments(void) {
-    T_SET* ints = new_set(TYPE_INT64, 0);
-    T_SET* chars = new_set(TYPE_CHARACTER, 0);
+    T_SET* ints = Set_new(TYPE_INT64, 0);
+    T_SET* chars = Set_new(TYPE_CHARACTER, 0);
     REQUIRE(ints != NULL && chars != NULL);
 
-    CHECK(set_union(ints, NULL, true) == NULL);
-    CHECK(set_union(ints, chars, false) == NULL);
-    CHECK(set_intersect(NULL, ints, false, NULL) == NULL);
-    CHECK(compare_set(NULL, NULL) == 0);
-    CHECK(set_size(NULL) == 0);
+    CHECK(Set_union(ints, NULL, true) == NULL);
+    CHECK(Set_union(ints, chars, false) == NULL);
+    CHECK(Set_intersect(NULL, ints, false, NULL) == NULL);
+    CHECK(Set_compare(NULL, NULL) == 0);
+    CHECK(Set_size(NULL) == 0);
 
-    delete_set(ints);
-    delete_set(chars);
+    Set_delete(ints);
+    Set_delete(chars);
 }
 
 
