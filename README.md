@@ -6,6 +6,7 @@ What if you want to use C for almost everything? :)
 
 - Dynamic collections (like Python):
   - List (array and double-linked).
+  - Bit array (1 bit per element instead of 8).
   - Tuple.
   - Map (implemented with a hash table).
   - Set (implemented with a hash table).

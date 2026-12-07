@@ -31,6 +31,7 @@ funcClone_t type_getCloneFunction(type_t type) {
         case TYPE_STRING: return (funcClone_t) clone_str;
         case TYPE_LIST: return (funcClone_t) clone_list;
         case TYPE_ARRAY: return (funcClone_t) clone_array;
+        case TYPE_BIT_ARRAY: return (funcClone_t) clone_bitArray;
         case TYPE_TUPLE: return (funcClone_t) clone_tuple;
         case TYPE_MAP: return (funcClone_t) clone_map;
         case TYPE_SET: return (funcClone_t) clone_set;
@@ -56,6 +57,7 @@ funcDelete_t type_getDeleteFunction(type_t type) {
         case TYPE_STRING: return (funcDelete_t) delete_str;
         case TYPE_LIST: return (funcDelete_t) delete_list;
         case TYPE_ARRAY: return (funcDelete_t) delete_array;
+        case TYPE_BIT_ARRAY: return (funcDelete_t) delete_bitArray;
         case TYPE_TUPLE: return (funcDelete_t) delete_tuple;
         case TYPE_MAP: return (funcDelete_t) delete_map;
         case TYPE_SET: return (funcDelete_t) delete_set;
@@ -81,6 +83,7 @@ funcCompare_t type_getCompareFunction(type_t type) {
         case TYPE_STRING: return (funcCompare_t) compare_str;
         case TYPE_LIST: return (funcCompare_t) compare_list;
         case TYPE_ARRAY: return (funcCompare_t) compare_array;
+        case TYPE_BIT_ARRAY: return (funcCompare_t) compare_bitArray;
         case TYPE_TUPLE: return (funcCompare_t) compare_tuple;
         case TYPE_MAP: return (funcCompare_t) compare_map;
         case TYPE_SET: return (funcCompare_t) compare_set;

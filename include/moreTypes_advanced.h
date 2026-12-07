@@ -18,6 +18,7 @@ typedef enum __types_enum__ {
     TYPE_STRING, // String*
     TYPE_LIST, // List*
     TYPE_ARRAY, // Array*
+    TYPE_BIT_ARRAY, // BitArray*
     TYPE_TUPLE, // Tuple*
     TYPE_MAP, // Map*
     TYPE_SET, // Set*

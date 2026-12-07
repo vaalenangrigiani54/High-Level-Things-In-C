@@ -25,6 +25,12 @@
     #define T_ARRAY Array
 #endif
 
+#ifndef T_BIT_ARRAY
+    // Data type for arrays of bits.
+    typedef struct __bitarray__ BitArray;
+    #define T_BIT_ARRAY BitArray
+#endif
+
 #ifndef T_TUPLE
     // Data type for tuples.
     typedef struct __tuple__ Tuple;
@@ -60,6 +66,8 @@ T_LIST* clone_list(const T_LIST* list);
 
 T_ARRAY* clone_array(const T_ARRAY* array);
 
+T_BIT_ARRAY* clone_bitArray(const T_BIT_ARRAY* bArray);
+
 T_TUPLE* clone_tuple(const T_TUPLE* tuple);
 
 T_MAP* clone_map(const T_MAP* map);
@@ -76,6 +84,8 @@ void delete_str(T_STRING* str);
 void delete_list(T_LIST* list);
 
 void delete_array(T_ARRAY* array);
+
+void delete_bitArray(T_BIT_ARRAY* bArray);
 
 void delete_tuple(T_TUPLE* tuple);
 
@@ -95,6 +105,8 @@ int32_t compare_str(const T_STRING* str1, const T_STRING* str2);
 int32_t compare_list(const T_LIST* list1, const T_LIST* list2);
 
 int32_t compare_array(const T_ARRAY* array1, const T_ARRAY* array2);
+
+int32_t compare_bitArray(const T_BIT_ARRAY* bArray1, const T_BIT_ARRAY* bArray2);
 
 int32_t compare_tuple(const T_TUPLE* tuple1, const T_TUPLE* tuple2);
 
