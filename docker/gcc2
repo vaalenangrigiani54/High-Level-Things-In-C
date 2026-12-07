@@ -1,6 +1,14 @@
 #!/bin/sh
-# Compiles the given files together with the whole library (unused functions are discarded by the linker).
-# Usage: gcc2 main.c [other.c ...] -o program
+# Compiles the given files together with the whole library. Unused functions are discarded by the linker.
+# Usage: gcc2 [--release] main.c [other.c ...] -o program
+#   (default)  Debug build: -g, for gdb and valgrind2.
+#   --release  Optimized build: link-time optimization (inlining and dead code across files), no asserts, stripped.
+
+FLAGS="$CFLAGS $LDFLAGS"
+if [ "${1:-}" = "--release" ]; then
+    shift
+    FLAGS="$CFLAGS_RELEASE $LDFLAGS_RELEASE"
+fi
 
 # shellcheck disable=SC2086  # Flags must be split into words
-exec gcc $CFLAGS $LDFLAGS "$@" /usr/local/src/*.c $LDLIBS
+exec gcc $FLAGS "$@" /usr/local/src/*.c $LDLIBS

@@ -29,8 +29,9 @@ What if you want to use C for almost everything? :)
 `include/` and `src/` are mounted read-only in `/usr/local/include` and `/usr/local/src`, so `#include <collections/hashSet.h>` works everywhere. Inside the container:
 
 ```bash
-gcc2 main.c -o main     # Compiles main.c with the whole library and the strict flags
-valgrind2 ./main        # Runs it under valgrind
+gcc2 main.c -o main             # Compiles main.c with the whole library and the strict flags (debug)
+gcc2 --release main.c -o main   # Optimized: LTO + unused functions removed + stripped
+valgrind2 ./main                # Runs it under valgrind
 ```
 
 ## Tests

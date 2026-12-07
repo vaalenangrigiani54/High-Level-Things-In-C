@@ -1,8 +1,13 @@
 FROM ubuntu:24.04
 
-# Flags used by gcc2 and valgrind2 (LDLIBS goes after the sources: the linker needs that order)
-ENV CFLAGS="-std=c99 -Wall -Wconversion -Wtype-limits -Werror -pedantic -ffunction-sections -fdata-sections -O2 -no-pie -g"
+# Flags used by gcc2 and valgrind2 (LDLIBS goes after the sources: the linker needs that order).
+# -ffunction-sections/-fdata-sections put every function in its own section, so --gc-sections can drop the unused ones.
+ENV WARNINGS="-std=c99 -Wall -Wconversion -Wtype-limits -Werror -pedantic"
+ENV CFLAGS="${WARNINGS} -ffunction-sections -fdata-sections -O2 -no-pie -g"
 ENV LDFLAGS="-Wl,--gc-sections"
+# gcc2 --release: LTO optimizes the program and the library as a whole; -s removes symbols and debug info
+ENV CFLAGS_RELEASE="${WARNINGS} -ffunction-sections -fdata-sections -O2 -flto -DNDEBUG -no-pie"
+ENV LDFLAGS_RELEASE="-Wl,--gc-sections -Wl,-O1 -Wl,--as-needed -s"
 ENV LDLIBS="-lm"
 ENV VFLAGS="--leak-check=full --track-origins=yes --show-reachable=yes --error-exitcode=2 --show-leak-kinds=all --trace-children=yes"
 

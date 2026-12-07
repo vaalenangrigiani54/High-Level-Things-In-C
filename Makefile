@@ -1,6 +1,8 @@
-# Same flags as the Dockerfile (without -no-pie and the linker ones, which are for final programs)
+# Same flags as the Dockerfile (without -no-pie, which is only for the workspace programs)
 CC      := gcc
-CFLAGS  := -std=c99 -Wall -Wconversion -Wtype-limits -Werror -pedantic -g -O2 -Iinclude
+# -ffunction-sections/-fdata-sections: programs linked with -Wl,--gc-sections only keep the functions they use
+CFLAGS  := -std=c99 -Wall -Wconversion -Wtype-limits -Werror -pedantic -g -O2 -ffunction-sections -fdata-sections -Iinclude
+LDFLAGS := -Wl,--gc-sections
 LDLIBS  := -lm
 VFLAGS  := -q --leak-check=full --track-origins=yes --show-reachable=yes --show-leak-kinds=all --error-exitcode=2
 
@@ -59,7 +61,7 @@ $(BUILD_DIR)/obj/%.o: $(SRC_DIR)/%.c | $(BUILD_DIR)/obj
 	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 
 $(BUILD_DIR)/tests/%: $(TEST_DIR)/%.c $(TEST_DIR)/test.h $(LIB) | $(BUILD_DIR)/tests
-	$(CC) $(CFLAGS) $< $(LIB) $(LDLIBS) -o $@
+	$(CC) $(CFLAGS) $(LDFLAGS) $< $(LIB) $(LDLIBS) -o $@
 
 $(BUILD_DIR)/obj $(BUILD_DIR)/tests:
 	mkdir -p $@
