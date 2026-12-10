@@ -15,16 +15,19 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends bash build-essential gdb valgrind micro curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# Same UID/GID as the host user: files created in the workspace are not owned by root
+# Same name/UID/GID as the host user: files created in the home folder are not owned by root
+ARG USER_NAME=dev
 ARG USER_ID=1000
 ARG GROUP_ID=1000
 RUN (userdel -r ubuntu 2>/dev/null || true) \
-    && groupadd -o -g "${GROUP_ID}" dev \
-    && useradd -o -m -u "${USER_ID}" -g "${GROUP_ID}" -s /bin/bash dev
+    && groupadd -o -g "${GROUP_ID}" "${USER_NAME}" \
+    && useradd -o -m -u "${USER_ID}" -g "${GROUP_ID}" -s /bin/bash "${USER_NAME}" \
+    # user/ is mounted over the home folder and hides its .bashrc: fall back to the default one
+    && echo '[ -f ~/.bashrc ] || . /etc/skel/.bashrc' >> /etc/bash.bashrc
 
 COPY --chmod=755 gcc2 valgrind2 /usr/local/bin/
 
-USER dev
-WORKDIR /workspace
+USER ${USER_NAME}
+WORKDIR /home/${USER_NAME}
 
 CMD ["/bin/bash"]

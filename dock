@@ -3,6 +3,8 @@ set -euo pipefail
 
 IMAGE_NAME="vaalen6174_c_high_level"
 CONTAINER_NAME="c_features"
+USER_NAME="$(id -un)"
+CONTAINER_HOME="/home/${USER_NAME}"
 
 # Absolute paths: the script works from any folder
 PROJECT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -16,8 +18,19 @@ function container_exists {
 }
 
 
+function container_running {
+	[[ "$(docker container inspect -f '{{.State.Running}}' "${CONTAINER_NAME}" 2> /dev/null)" == "true" ]]
+}
+
+
+function image_exists {
+	docker image inspect "${IMAGE_NAME}" &> /dev/null
+}
+
+
 function build {
 	docker build \
+		--build-arg USER_NAME="${USER_NAME}" \
 		--build-arg USER_ID="$(id -u)" \
 		--build-arg GROUP_ID="$(id -g)" \
 		-t "${IMAGE_NAME}" \
@@ -25,18 +38,28 @@ function build {
 }
 
 
-# Creates the container the first time, then reuses it
+# Creates the container the first time, then reuses it.
+# If it is already running (another terminal), opens a new shell in it.
 function start {
+	if container_running; then
+		docker exec -it "${CONTAINER_NAME}" bash
+		return
+	fi
 	if container_exists; then
 		docker start -ai "${CONTAINER_NAME}"
 		return
 	fi
+	image_exists || build
 
 	# Created here (and not by Docker) so it belongs to the user, not to root
 	mkdir -p "${WORKSPACE_PATH}"
 
+	# SYS_PTRACE + seccomp=unconfined: lets gdb disable ASLR and attach to processes
 	docker run -it \
-		-v "${WORKSPACE_PATH}:/workspace" \
+		--hostname "${CONTAINER_NAME}" \
+		--cap-add=SYS_PTRACE \
+		--security-opt seccomp=unconfined \
+		-v "${WORKSPACE_PATH}:${CONTAINER_HOME}" \
 		-v "${INCLUDE_PATH}:/usr/local/include:ro" \
 		-v "${SRC_PATH}:/usr/local/src:ro" \
 		--name "${CONTAINER_NAME}" \
@@ -66,7 +89,7 @@ function show_usage {
 	echo "Usage: ./dock <command>"
 	echo
 	echo "  build    Builds the image"
-	echo "  start    Opens the workspace (creates the container the first time)"
+	echo "  start    Opens a shell in ${CONTAINER_HOME} = user/ (builds/creates what is missing)"
 	echo "  rebuild  Removes the container, rebuilds the image and opens the workspace"
 	echo "  remove   Removes the container (the files in user/ are kept)"
 	echo "  test     Runs 'make check' inside a temporary container"

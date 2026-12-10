@@ -20,7 +20,7 @@ What if you want to use C for almost everything? :)
 
 ```bash
 ./dock build    # Builds the image (Ubuntu 24.04 + gcc, gdb, valgrind)
-./dock start    # Opens a shell in /workspace (the user/ folder)
+./dock start    # Opens a shell in /home/<host user> (the user/ folder)
 ./dock rebuild  # Recreates the container after changing docker/
 ./dock remove   # Removes the container (user/ is kept)
 ./dock test     # Runs 'make check' inside a temporary container
